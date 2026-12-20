@@ -32,6 +32,11 @@ fi
 export BUN_INSTALL="$HOME/.bun"
 [ -d "$BUN_INSTALL/bin" ] && export PATH="$BUN_INSTALL/bin:$PATH"
 
+# Go
+export GOPATH="$HOME/go"
+export PATH="$GOPATH/bin:$PATH"
+command -v go >/dev/null 2>&1 && export GOROOT="$(go env GOROOT)"
+
 # zinit plugin manager
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
 if [ ! -d "$ZINIT_HOME" ]; then
@@ -105,6 +110,7 @@ bindkey '^[[B' history-search-forward
 alias ls='eza -lah --icons=always --group-directories-first --git --color=always'
 alias reload-zsh="source ~/.zshrc"
 alias edit-zsh="nvim ~/.zshrc"
+alias fabric='fabric-ai'
 if [[ "$OSTYPE" == darwin* ]]; then
   alias brew-update="brew update && brew upgrade && brew cleanup -s && brew doctor"
 elif command -v pacman >/dev/null 2>&1; then
