@@ -11,7 +11,6 @@ configuration{
     display-run: " Run";
     display-window: " Window";
     sidebar-mode: true;
-    font: "monospace 8";
 }
 
 @theme "catppuccin-mocha"
