@@ -1,0 +1,1424 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neovim config reference</title>
+<meta name="description" content="Reference for my Neovim configuration: plugins, language servers, formatting, options and every keymap.">
+<script>
+  try {
+    var savedTheme = localStorage.getItem("nvim-reference-theme");
+    var prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+    document.documentElement.dataset.theme = savedTheme || (prefersLight ? "light" : "dark");
+  } catch (_) {}
+</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --base: #1e1e2e; --mantle: #181825; --crust: #11111b;
+    --surface0: #313244; --surface1: #45475a; --surface2: #585b70;
+    --overlay0: #6c7086; --overlay1: #7f849c;
+    --subtext0: #a6adc8; --subtext1: #bac2de; --text: #cdd6f4;
+    --lavender: #b4befe; --blue: #89b4fa; --sapphire: #74c7ec; --teal: #94e2d5;
+    --green: #a6e3a1; --yellow: #f9e2af; --peach: #fab387; --red: #f38ba8;
+    --mauve: #cba6f7; --pink: #f5c2e7;
+    --radius: 12px;
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --mono: "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --base: #eff1f5; --mantle: #e6e9ef; --crust: #dce0e8;
+    --surface0: #ccd0da; --surface1: #bcc0cc; --surface2: #acb0be;
+    --overlay0: #9ca0b0; --overlay1: #8c8fa1;
+    --subtext0: #6c6f85; --subtext1: #5c5f77; --text: #4c4f69;
+    --lavender: #7287fd; --blue: #1e66f5; --sapphire: #209fb5; --teal: #179299;
+    --green: #40a02b; --yellow: #df8e1d; --peach: #fe640b; --red: #d20f39;
+    --mauve: #8839ef; --pink: #ea76cb;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
+  body { margin: 0; background: var(--base); color: var(--text); font: 15px/1.6 var(--ui); -webkit-font-smoothing: antialiased; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, kbd, pre { font-family: var(--mono); }
+  code { font-size: .85em; padding: .08em .38em; border-radius: 6px; background: var(--surface0); color: var(--text); }
+  pre { margin: 0; padding: 1.1rem 1.25rem; overflow-x: auto; background: var(--mantle); border: 1px solid var(--surface0); border-radius: var(--radius); font-size: .82rem; line-height: 1.6; color: var(--text); }
+  pre .c { color: var(--overlay1); }
+  pre .d { color: var(--blue); }
+  h1, h2, h3 { line-height: 1.25; }
+  h2 { margin: 0; font-size: 1.5rem; }
+  h3 { margin: 0; font-size: 1.02rem; }
+  p { margin: .4rem 0 1rem; }
+  ul, ol { padding-left: 1.2rem; }
+  button { font: inherit; }
+  :focus-visible { outline: 2px solid var(--mauve); outline-offset: 2px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip { position: absolute; left: -999px; top: .5rem; z-index: 30; padding: .4rem .8rem; border-radius: 6px; background: var(--mauve); color: var(--crust); }
+  .skip:focus { left: .5rem; }
+
+  /* Layout */
+  .layout { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
+  .toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 1.1rem; padding: 1.4rem 1rem 1rem; background: var(--mantle); border-right: 1px solid var(--surface0); }
+  .brand { display: flex; align-items: center; gap: .65rem; font-weight: 700; }
+  .brand-mark { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 9px; background: linear-gradient(135deg, var(--green), var(--blue)); color: var(--crust); font: 800 1.05rem var(--mono); }
+  .brand small { display: block; color: var(--subtext0); font-size: .76rem; font-weight: 400; }
+  .toc ol { list-style: none; margin: 0; padding: 0; }
+  .toc a { display: block; padding: .26rem .6rem; border-radius: 7px; color: var(--subtext1); font-size: .88rem; }
+  .toc a:hover { background: var(--surface0); color: var(--text); text-decoration: none; }
+  .toc a.active { background: color-mix(in srgb, var(--mauve) 18%, transparent); color: var(--mauve); }
+  .toc ol ol { margin: .15rem 0 .35rem .65rem; padding-left: .45rem; border-left: 1px solid var(--surface0); }
+  .toc ol ol a { padding: .14rem .5rem; font-size: .8rem; }
+  .btn { cursor: pointer; padding: .45rem .8rem; border: 1px solid var(--surface1); border-radius: 8px; background: var(--surface0); color: var(--text); font-size: .85rem; }
+  .btn:hover { border-color: var(--overlay0); }
+  .theme-toggle { margin-top: auto; }
+  main { width: 100%; max-width: 1180px; padding: 2.4rem clamp(1rem, 4vw, 3.5rem) 4rem; }
+  section { margin: 0 0 3.4rem; }
+  .section-head { margin-bottom: 1.15rem; }
+  .section-head p { max-width: 78ch; margin: .35rem 0 0; color: var(--subtext0); }
+
+  /* Hero */
+  .hero { margin-bottom: 2.6rem; padding: 2rem 2.1rem; border: 1px solid var(--surface0); border-radius: 18px;
+    background:
+      radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--mauve) 16%, transparent), transparent 55%),
+      radial-gradient(120% 150% at 100% 100%, color-mix(in srgb, var(--blue) 13%, transparent), transparent 55%),
+      var(--mantle); }
+  .eyebrow { margin: 0 0 .45rem; color: var(--mauve); font: 600 .76rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .hero h1 { margin: 0 0 .55rem; font-size: clamp(1.9rem, 4vw, 2.6rem); }
+  .hero .lead { max-width: 72ch; margin: 0; color: var(--subtext1); font-size: 1.02rem; }
+  .pills { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem; }
+  .pill { display: inline-flex; align-items: center; gap: .35rem; padding: .22rem .65rem; border-radius: 999px; background: var(--surface0); color: var(--subtext1); font-size: .8rem; }
+
+  /* Building blocks */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin-bottom: 1.2rem; }
+  .stat { padding: .95rem 1rem; border: 1px solid var(--surface0); border-radius: var(--radius); background: var(--mantle); }
+  .stat b { display: block; color: var(--accent, var(--mauve)); font: 700 1.55rem/1.2 var(--mono); }
+  .stat span { color: var(--subtext0); font-size: .84rem; }
+  .stack { display: grid; grid-template-columns: max-content 1fr; gap: .55rem 1.4rem; margin: 0; padding: 1.15rem 1.3rem; border: 1px solid var(--surface0); border-radius: var(--radius); background: var(--mantle); }
+  .stack dt { padding-top: .05rem; color: var(--subtext0); font-size: .86rem; }
+  .stack dd { margin: 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: .9rem; }
+  .card { padding: 1.05rem 1.2rem; border: 1px solid var(--surface0); border-radius: var(--radius); background: var(--mantle); }
+  .card h3 { display: flex; align-items: center; gap: .55rem; margin-bottom: .55rem; }
+  .card ul { margin: 0; color: var(--subtext1); }
+  .card li { margin: .28rem 0; }
+  .card p { margin: 0; color: var(--subtext1); }
+  .dot { flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: var(--c, var(--mauve)); }
+  .callout { margin: 1rem 0 0; padding: .9rem 1.15rem; border: 1px solid color-mix(in srgb, var(--c, var(--blue)) 40%, transparent); border-radius: var(--radius); background: color-mix(in srgb, var(--c, var(--blue)) 9%, transparent); color: var(--subtext1); }
+  .callout strong { color: var(--text); }
+  .callout ul { margin: .4rem 0 0; }
+  .callout li { margin: .3rem 0; }
+  .tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+  .tag { padding: .2rem .55rem; border-radius: 6px; background: var(--surface0); color: var(--subtext1); font: .8rem var(--mono); }
+  .tag.bundled { border: 1px dashed var(--surface2); background: transparent; color: var(--subtext0); }
+  .steps { margin: 0; padding: 1rem 1.3rem 1rem 2.4rem; border: 1px solid var(--surface0); border-radius: var(--radius); background: var(--mantle); color: var(--subtext1); }
+  .steps li { margin: .3rem 0; }
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--surface0); border-radius: var(--radius); background: var(--mantle); }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { padding: .58rem .85rem; border-bottom: 1px solid var(--surface0); text-align: left; vertical-align: top; }
+  thead th { background: color-mix(in srgb, var(--surface0) 45%, var(--mantle)); color: var(--subtext0); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: color-mix(in srgb, var(--surface0) 32%, transparent); }
+  tr.cat th { padding-top: .95rem; background: var(--base); color: var(--mauve); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+  td.nowrap { white-space: nowrap; }
+  td .sub { display: block; margin-top: .15rem; color: var(--subtext0); font-size: .82rem; }
+
+  /* Keymaps */
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem 1.1rem; margin: .9rem 0 0; color: var(--subtext0); font-size: .85rem; }
+  .legend span { display: inline-flex; align-items: center; gap: .35rem; }
+  .drivers { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: .6rem; margin: 1rem 0 1.8rem; }
+  .driver { display: flex; flex-direction: column; gap: .45rem; padding: .7rem .85rem; border: 1px solid var(--surface0); border-radius: 10px; background: var(--mantle); }
+  .driver .d { color: var(--subtext1); font-size: .85rem; line-height: 1.4; }
+  .toolbar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; margin-bottom: 1.1rem; padding: .8rem 0; border-bottom: 1px solid var(--surface0); background: var(--base); }
+  .search { position: relative; display: block; flex: 1 1 260px; }
+  .search svg { position: absolute; left: .75rem; top: 50%; width: 1rem; height: 1rem; color: var(--overlay1); transform: translateY(-50%); pointer-events: none; }
+  .search input { width: 100%; padding: .6rem 2.4rem .6rem 2.25rem; border: 1px solid var(--surface1); border-radius: 9px; background: var(--mantle); color: var(--text); font: inherit; }
+  .search input::placeholder { color: var(--overlay0); }
+  .search .hint { position: absolute; right: .6rem; top: 50%; transform: translateY(-50%); }
+  .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .chip { cursor: pointer; padding: .32rem .75rem; border: 1px solid var(--surface1); border-radius: 999px; background: transparent; color: var(--subtext1); font-size: .84rem; }
+  .chip[aria-pressed="true"] { border-color: var(--mauve); background: color-mix(in srgb, var(--mauve) 20%, transparent); color: var(--mauve); }
+  .switch { display: inline-flex; align-items: center; gap: .4rem; color: var(--subtext1); font-size: .84rem; cursor: pointer; }
+  .count { margin-left: auto; color: var(--subtext0); font-size: .82rem; }
+  .kgroup { margin-bottom: 1.7rem; }
+  .kgroup > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .8rem; margin-bottom: .55rem; }
+  .kgroup .scope { color: var(--subtext0); font-size: .85rem; }
+  table.keymaps td:first-child { width: 33%; }
+  table.keymaps .modes-cell { width: 6.8rem; white-space: nowrap; }
+  table.keymaps .src-cell { width: 8.5rem; white-space: nowrap; text-align: right; }
+  .keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+  .seq { display: inline-flex; align-items: center; gap: .2rem; }
+  kbd { display: inline-flex; align-items: center; justify-content: center; gap: .3em; min-width: 1.7em; padding: .06em .45em; border: 1px solid var(--surface1); border-bottom-width: 2px; border-radius: 6px; background: var(--surface0); color: var(--text); font-size: .8rem; line-height: 1.5; white-space: nowrap; }
+  kbd .mod { color: var(--subtext0); font-size: .92em; }
+  kbd.leader { border-color: color-mix(in srgb, var(--mauve) 55%, var(--surface1)); background: color-mix(in srgb, var(--mauve) 14%, var(--surface0)); color: var(--mauve); }
+  .ph { color: var(--peach); font: italic .8rem var(--mono); }
+  .or { padding: 0 .1rem; color: var(--overlay0); }
+  code.raw { white-space: nowrap; }
+  .mode { display: inline-block; min-width: 1.45rem; margin: 0 .15rem .15rem 0; padding: 0 .3rem; border: 1px solid color-mix(in srgb, var(--c) 38%, transparent); border-radius: 5px; background: color-mix(in srgb, var(--c) 15%, transparent); color: var(--c); font: 700 .7rem/1.45rem var(--mono); text-align: center; }
+  .mode-n { --c: var(--blue); } .mode-i { --c: var(--green); } .mode-v { --c: var(--mauve); }
+  .mode-s { --c: var(--pink); } .mode-o { --c: var(--yellow); } .mode-t { --c: var(--peach); }
+  .src { color: var(--overlay1); font: .74rem var(--mono); }
+  .src.builtin { color: var(--teal); }
+  .note { display: block; margin-top: .2rem; color: var(--subtext0); font-size: .82rem; }
+  .empty { padding: 2rem; border: 1px dashed var(--surface1); border-radius: var(--radius); color: var(--subtext0); text-align: center; }
+  .heads-up { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+  .heads-up li { padding: .75rem 1rem; border: 1px solid var(--surface0); border-left: 3px solid var(--peach); border-radius: 10px; background: var(--mantle); color: var(--subtext1); }
+  .heads-up li strong { color: var(--text); }
+  footer { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--surface0); color: var(--subtext0); font-size: .85rem; }
+
+  @media (max-width: 1100px) { .grid-2 { grid-template-columns: 1fr; } }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--surface0); }
+    .toc > ol { display: flex; flex-wrap: wrap; gap: .2rem; }
+    .toc ol ol { display: none; }
+    .theme-toggle { align-self: flex-start; margin-top: 0; }
+    table.keymaps td:first-child { width: auto; }
+    table.keymaps .src-cell { display: none; }
+  }
+  @media (max-width: 640px) { .stack { grid-template-columns: 1fr; } .stack dd { margin-bottom: .45rem; } }
+  @media print {
+    :root, :root[data-theme] {
+      color-scheme: light;
+      --base: #fff; --mantle: #fff; --crust: #fff; --surface0: #e6e9ef; --surface1: #ccd0da; --surface2: #bcc0cc;
+      --overlay0: #6c6f85; --overlay1: #6c6f85; --subtext0: #4c4f69; --subtext1: #303446; --text: #11111b;
+      --lavender: #7287fd; --blue: #1e66f5; --sapphire: #209fb5; --teal: #179299; --green: #40a02b;
+      --yellow: #df8e1d; --peach: #fe640b; --red: #d20f39; --mauve: #8839ef; --pink: #ea76cb;
+    }
+    .toc, .toolbar, .skip { display: none !important; }
+    .layout { display: block; }
+    main { max-width: none; padding: 0; }
+    .hero { background: none; }
+    tr, .card, .driver, .stat, .heads-up li { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="layout">
+  <nav class="toc" aria-label="Sections">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">N</span>
+      <span>Neovim reference<small>~/.config/nvim</small></span>
+    </div>
+    <ol>
+      <li><a href="#overview">At a glance</a></li>
+      <li><a href="#structure">Structure</a></li>
+      <li><a href="#options">Options</a></li>
+      <li><a href="#autocmds">Autocommands</a></li>
+      <li><a href="#plugins">Plugins</a></li>
+      <li><a href="#servers">Language servers</a></li>
+      <li><a href="#formatting">Formatting</a></li>
+      <li><a href="#treesitter">Treesitter</a></li>
+      <li><a href="#aids">Diagnostics, completion &amp; AI</a></li>
+      <li><a href="#keymaps">Keymaps</a><ol id="toc-keymaps"></ol></li>
+      <li><a href="#heads-up">Heads-up</a></li>
+      <li><a href="#commands">Commands</a></li>
+      <li><a href="#maintenance">Maintenance</a></li>
+    </ol>
+    <button class="btn theme-toggle" id="theme-toggle" type="button">Light theme</button>
+  </nav>
+
+  <main id="main">
+    <header class="hero">
+      <p class="eyebrow">~/.config/nvim · personal reference</p>
+      <h1>Neovim config reference</h1>
+      <p class="lead">How my setup is wired together (plugins, language servers, formatting and options) and every keymap I use, in one searchable page.</p>
+      <div class="pills">
+        <span class="pill">Neovim 0.12.6</span>
+        <span class="pill">lazy.nvim</span>
+        <span class="pill">Leader <kbd class="leader">Space</kbd></span>
+        <span class="pill">Catppuccin Mocha</span>
+        <span class="pill">Updated Dec 20, 2026</span>
+      </div>
+    </header>
+
+    <section id="overview">
+      <div class="section-head">
+        <h2>At a glance</h2>
+      </div>
+      <div class="stats">
+        <div class="stat" style="--accent: var(--mauve)"><b>33</b><span>plugins (incl. lazy.nvim)</span></div>
+        <div class="stat" style="--accent: var(--blue)"><b>17</b><span>language servers</span></div>
+        <div class="stat" style="--accent: var(--green)"><b>26</b><span>treesitter parsers</span></div>
+        <div class="stat" style="--accent: var(--peach)"><b>4</b><span>formatters + LSP fallback</span></div>
+        <div class="stat" style="--accent: var(--teal)"><b>2</b><span>spell languages (en, es)</span></div>
+      </div>
+      <dl class="stack">
+        <dt>Plugin manager</dt>
+        <dd>lazy.nvim. Every file in <code>lua/acastillo/lazy/</code> is a spec and is imported automatically; versions are pinned in <code>lazy-lock.json</code>.</dd>
+        <dt>UI &amp; pickers</dt>
+        <dd>snacks.nvim: picker, explorer, notifications, input, terminal, lazygit, zen, scratch, indent guides, smooth scroll, statuscolumn and LSP word highlights.</dd>
+        <dt>Language servers</dt>
+        <dd>Neovim's native <code>vim.lsp.config</code> / <code>vim.lsp.enable</code>. Mason installs the servers, mason-lspconfig enables everything installed, and <code>after/lsp/&lt;name&gt;.lua</code> holds per-server overrides.</dd>
+        <dt>Formatting</dt>
+        <dd>conform.nvim on save: prettier (then eslint fixes), stylua, isort + black, and the language server as a fallback.</dd>
+        <dt>Completion</dt>
+        <dd>nvim-cmp (LSP, snippets, paths, buffer words) with LuaSnip and friendly-snippets.</dd>
+        <dt>AI</dt>
+        <dd>GitHub Copilot through the native <code>copilot</code> language server (inline ghost text) and sidekick.nvim (next-edit suggestions, AI CLIs in tmux).</dd>
+        <dt>Syntax</dt>
+        <dd>nvim-treesitter (<code>main</code> branch) installs parsers; Neovim's built-in highlighting, folds and indent run for every filetype that has one.</dd>
+        <dt>Files</dt>
+        <dd>oil.nvim (replaces netrw), the Snacks explorer, Harpoon for pinned files, and vim-tmux-navigator for splits and tmux panes.</dd>
+        <dt>Theme</dt>
+        <dd>catppuccin mocha with a transparent background.</dd>
+      </dl>
+    </section>
+
+    <section id="structure">
+      <div class="section-head">
+        <h2>Structure</h2>
+        <p><code>~/.config/nvim</code> is a symlink to the dotfiles repo, so everything here is versioned.</p>
+      </div>
+      <div class="grid-2">
+<pre><span class="d">~/.config/nvim</span>  <span class="c">→ ~/dotfiles/nvim/.config/nvim</span>
+├── init.lua                  <span class="c">require("acastillo")</span>
+├── <span class="d">lua/acastillo/</span>
+│   ├── init.lua              <span class="c">load order (right)</span>
+│   ├── options.lua           <span class="c">editor options, providers off</span>
+│   ├── mappings.lua          <span class="c">global keymaps, leader = Space</span>
+│   ├── autocmds.lua          <span class="c">yank, whitespace, treesitter, spell</span>
+│   ├── lazy_init.lua         <span class="c">bootstraps lazy.nvim</span>
+│   ├── lsp.lua               <span class="c">LspAttach keymaps, Copilot, diagnostics</span>
+│   └── <span class="d">lazy/</span>                 <span class="c">one plugin spec per file</span>
+│       ├── ai.lua            <span class="c">sidekick.nvim</span>
+│       ├── autopairs.lua     <span class="c">nvim-autopairs</span>
+│       ├── autotag.lua       <span class="c">nvim-ts-autotag</span>
+│       ├── cmp.lua           <span class="c">nvim-cmp + sources</span>
+│       ├── colors.lua        <span class="c">catppuccin</span>
+│       ├── conform.lua       <span class="c">formatting</span>
+│       ├── harpoon.lua       <span class="c">harpoon2</span>
+│       ├── init.lua          <span class="c">plenary, mini.icons, cellular-automaton</span>
+│       ├── lsp.lua           <span class="c">capabilities, lazydev, fidget, schemastore</span>
+│       ├── markdown.lua      <span class="c">render-markdown</span>
+│       ├── mason.lua         <span class="c">mason, mason-lspconfig, tool installer</span>
+│       ├── oil.lua           <span class="c">oil.nvim</span>
+│       ├── quicker.lua       <span class="c">quicker.nvim</span>
+│       ├── snacks.lua        <span class="c">snacks.nvim + most leader keymaps</span>
+│       ├── snippets.lua      <span class="c">LuaSnip</span>
+│       ├── surround.lua      <span class="c">nvim-surround</span>
+│       ├── tmux.lua          <span class="c">vim-tmux-navigator</span>
+│       ├── treesitter.lua    <span class="c">parsers + context</span>
+│       ├── trouble.lua       <span class="c">trouble.nvim</span>
+│       └── noob.lua.off      <span class="c">disabled (see Plugins)</span>
+├── <span class="d">after/lsp/</span>                <span class="c">per-server overrides</span>
+│   └── angularls · cssls · eslint · html · jsonls
+│       lua_ls · rust_analyzer · tailwindcss · ts_ls
+├── docs/reference.html       <span class="c">this page</span>
+├── stylua.toml               <span class="c">Lua style: 2 spaces, 120 columns</span>
+├── .luarc.json               <span class="c">lua_ls settings for this repo</span>
+├── lazy-lock.json            <span class="c">pinned plugin versions</span>
+└── CLAUDE.md                 <span class="c">notes for AI agents</span></pre>
+        <div>
+          <h3 style="margin-bottom:.6rem">Startup order</h3>
+          <ol class="steps">
+            <li><code>options.lua</code>: editor options; the node, perl, python3 and ruby providers are disabled.</li>
+            <li><code>mappings.lua</code>: sets the leader to <kbd class="leader">Space</kbd> before any plugin loads.</li>
+            <li><code>autocmds.lua</code>: yank highlight, trailing whitespace, treesitter, spell.</li>
+            <li><code>lazy_init.lua</code>: bootstraps lazy.nvim and imports every spec in <code>lua/acastillo/lazy/</code>.</li>
+            <li><code>lsp.lua</code>: the <code>LspAttach</code> keymaps, Copilot inline completion, code lens and the diagnostic settings.</li>
+          </ol>
+          <div class="callout" style="--c: var(--mauve)">
+            <strong>Override order for servers:</strong> nvim-lspconfig's <code>lsp/&lt;name&gt;.lua</code> defaults, then <code>vim.lsp.config("*")</code> capabilities from <code>lazy/lsp.lua</code>, then <code>after/lsp/&lt;name&gt;.lua</code>. Tables are merged, but lists such as <code>filetypes</code> replace the default list.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="options">
+      <div class="section-head">
+        <h2>Options</h2>
+        <p>From <code>lua/acastillo/options.lua</code>.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Option</th><th scope="col">Value</th><th scope="col">Effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>number</code> + <code>relativenumber</code></td><td class="nowrap">on</td><td>Hybrid line numbers (toggle with <code>&lt;leader&gt;ul</code> / <code>&lt;leader&gt;uL</code>).</td></tr>
+            <tr><td><code>tabstop</code> · <code>softtabstop</code> · <code>shiftwidth</code></td><td class="nowrap">2</td><td>Two-space indentation.</td></tr>
+            <tr><td><code>expandtab</code></td><td class="nowrap">on</td><td>Spaces instead of tabs.</td></tr>
+            <tr><td><code>smartindent</code></td><td class="nowrap">on</td><td>Fallback indentation; treesitter indent takes over where the language supports it.</td></tr>
+            <tr><td><code>wrap</code></td><td class="nowrap">off</td><td>No soft wrap (<code>&lt;leader&gt;uw</code> toggles).</td></tr>
+            <tr><td><code>swapfile</code> · <code>backup</code></td><td class="nowrap">off</td><td>No swap or backup files.</td></tr>
+            <tr><td><code>undofile</code></td><td class="nowrap">on</td><td>Persistent undo in Neovim's XDG state dir <code>~/.local/state/nvim/undo</code> (browse it with <code>&lt;leader&gt;su</code>).</td></tr>
+            <tr><td><code>hlsearch</code> · <code>incsearch</code></td><td class="nowrap">off · on</td><td>Matches highlight while typing, but don't linger afterwards.</td></tr>
+            <tr><td><code>inccommand</code></td><td class="nowrap">split</td><td>Live preview of <code>:s</code> substitutions, including off-screen matches in a split.</td></tr>
+            <tr><td><code>scrolloff</code></td><td class="nowrap">8</td><td>Keeps 8 lines of context around the cursor.</td></tr>
+            <tr><td><code>signcolumn</code></td><td class="nowrap">yes</td><td>Always shown, so text never shifts when signs appear.</td></tr>
+            <tr><td><code>colorcolumn</code></td><td class="nowrap">80</td><td>Ruler at column 80.</td></tr>
+            <tr><td><code>updatetime</code></td><td class="nowrap">50 ms</td><td>Fast <code>CursorHold</code> events.</td></tr>
+            <tr><td><code>laststatus</code></td><td class="nowrap">3</td><td>One global statusline (shows diagnostics and progress by default in 0.12).</td></tr>
+            <tr><td><code>foldlevel</code> · <code>foldlevelstart</code></td><td class="nowrap">99</td><td>Treesitter folds exist but every file opens fully expanded.</td></tr>
+            <tr><td><code>winborder</code></td><td class="nowrap">rounded</td><td>Rounded borders on floating windows (hover, diagnostics, …).</td></tr>
+            <tr><td><code>smoothscroll</code> · <code>splitkeep</code></td><td class="nowrap">on · screen</td><td>Scrolls by screen line; opening splits doesn't move the text.</td></tr>
+            <tr><td><code>termguicolors</code></td><td class="nowrap">on</td><td>24-bit color.</td></tr>
+            <tr><td><code>isfname</code></td><td class="nowrap">+ <code>@-@</code></td><td><code>@</code> counts as part of a file name (scoped npm packages, <code>gf</code>).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="autocmds">
+      <div class="section-head">
+        <h2>Autocommands</h2>
+        <p>What happens automatically, and where it's defined.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Event</th><th scope="col">What happens</th><th scope="col">Where</th></tr></thead>
+          <tbody>
+            <tr><td class="nowrap"><code>TextYankPost</code></td><td>Briefly highlights the yanked text (40 ms).</td><td class="nowrap"><code>autocmds.lua</code></td></tr>
+            <tr><td class="nowrap"><code>BufWritePre</code></td><td>Strips trailing whitespace, except in markdown, diff, gitcommit and mail buffers.</td><td class="nowrap"><code>autocmds.lua</code></td></tr>
+            <tr><td class="nowrap"><code>BufWritePre</code></td><td>Formats the buffer with conform (see <a href="#formatting">Formatting</a>); skipped by <code>&lt;leader&gt;W</code>.</td><td class="nowrap"><code>lazy/conform.lua</code></td></tr>
+            <tr><td class="nowrap"><code>FileType</code> (any)</td><td>Starts treesitter highlighting and folds when a parser exists, plus treesitter indent when the language has indent rules.</td><td class="nowrap"><code>autocmds.lua</code></td></tr>
+            <tr><td class="nowrap"><code>FileType</code> markdown, text, gitcommit</td><td>Turns on spell checking in English (<code>en_us</code>) and Spanish (<code>es</code>) for real files, not for floats such as LSP hover.</td><td class="nowrap"><code>autocmds.lua</code></td></tr>
+            <tr><td class="nowrap"><code>LspAttach</code></td><td>Creates the buffer's LSP keymaps, enables Copilot inline completion and code lens.</td><td class="nowrap"><code>lsp.lua</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="plugins">
+      <div class="section-head">
+        <h2>Plugins</h2>
+        <p>33 plugins managed by lazy.nvim. "Loads" is when the plugin gets loaded; anything not at startup costs nothing until you use it.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Plugin</th><th scope="col">What it does</th><th scope="col">Loads</th><th scope="col">Spec</th></tr></thead>
+          <tbody>
+            <tr class="cat"><th colspan="4" scope="rowgroup">UI &amp; core</th></tr>
+            <tr><td class="nowrap">lazy.nvim</td><td>Plugin manager; imports every spec in <code>lua/acastillo/lazy/</code>.</td><td class="nowrap">bootstrap</td><td class="nowrap"><code>lazy_init.lua</code></td></tr>
+            <tr><td class="nowrap">snacks.nvim</td><td>Pickers, explorer, notifications, input, terminal, lazygit, zen, scratch, indent guides, smooth scroll, statuscolumn, word highlights, big-file handling.</td><td class="nowrap">startup</td><td class="nowrap"><code>lazy/snacks.lua</code></td></tr>
+            <tr><td class="nowrap">catppuccin</td><td>Colorscheme: mocha (dark) / latte (light) with a transparent background.</td><td class="nowrap">startup</td><td class="nowrap"><code>lazy/colors.lua</code></td></tr>
+            <tr><td class="nowrap">mini.icons</td><td>File and LSP-kind icons; stands in for nvim-web-devicons.</td><td class="nowrap">on demand</td><td class="nowrap"><code>lazy/init.lua</code></td></tr>
+            <tr><td class="nowrap">fidget.nvim</td><td>Language server progress messages.</td><td class="nowrap">first file</td><td class="nowrap"><code>lazy/lsp.lua</code></td></tr>
+            <tr><td class="nowrap">render-markdown.nvim</td><td>Renders headings, lists, code blocks and tables inside markdown buffers (LaTeX disabled).</td><td class="nowrap">markdown</td><td class="nowrap"><code>lazy/markdown.lua</code></td></tr>
+            <tr><td class="nowrap">plenary.nvim</td><td>Lua helper library used by Harpoon.</td><td class="nowrap">on demand</td><td class="nowrap"><code>lazy/init.lua</code></td></tr>
+            <tr class="cat"><th colspan="4" scope="rowgroup">Files &amp; navigation</th></tr>
+            <tr><td class="nowrap">oil.nvim</td><td>Edit directories like buffers; replaces netrw; hidden files shown.</td><td class="nowrap">startup</td><td class="nowrap"><code>lazy/oil.lua</code></td></tr>
+            <tr><td class="nowrap">harpoon <span class="sub">harpoon2 branch</span></td><td>A short list of pinned files per project.</td><td class="nowrap">its keys</td><td class="nowrap"><code>lazy/harpoon.lua</code></td></tr>
+            <tr><td class="nowrap">vim-tmux-navigator</td><td>The same keys move between Neovim splits and tmux panes.</td><td class="nowrap">first use</td><td class="nowrap"><code>lazy/tmux.lua</code></td></tr>
+            <tr><td class="nowrap">trouble.nvim</td><td>Panels for diagnostics, symbols, LSP results and the quickfix / location lists.</td><td class="nowrap">first use</td><td class="nowrap"><code>lazy/trouble.lua</code></td></tr>
+            <tr><td class="nowrap">quicker.nvim</td><td>Nicer quickfix window with context lines; edit it and <code>:w</code> to change the files.</td><td class="nowrap">quickfix / keys</td><td class="nowrap"><code>lazy/quicker.lua</code></td></tr>
+            <tr class="cat"><th colspan="4" scope="rowgroup">Editing</th></tr>
+            <tr><td class="nowrap">nvim-surround</td><td>Add, change and delete surrounding pairs, tags and function calls.</td><td class="nowrap">after startup</td><td class="nowrap"><code>lazy/surround.lua</code></td></tr>
+            <tr><td class="nowrap">nvim-autopairs</td><td>Closes brackets and quotes as you type and pairs function completions from nvim-cmp.</td><td class="nowrap">insert mode</td><td class="nowrap"><code>lazy/autopairs.lua</code></td></tr>
+            <tr><td class="nowrap">nvim-ts-autotag</td><td>Closes and renames HTML / JSX tags automatically.</td><td class="nowrap">insert mode</td><td class="nowrap"><code>lazy/autotag.lua</code></td></tr>
+            <tr><td class="nowrap">LuaSnip <span class="sub">+ friendly-snippets</span></td><td>Snippet engine with the community snippet collection (JSDoc snippets enabled for JavaScript).</td><td class="nowrap">insert mode</td><td class="nowrap"><code>lazy/snippets.lua</code></td></tr>
+            <tr class="cat"><th colspan="4" scope="rowgroup">Syntax</th></tr>
+            <tr><td class="nowrap">nvim-treesitter <span class="sub">main branch</span></td><td>Installs and updates parsers; provides treesitter indentation.</td><td class="nowrap">startup</td><td class="nowrap"><code>lazy/treesitter.lua</code></td></tr>
+            <tr><td class="nowrap">nvim-treesitter-context</td><td>Pins the enclosing function / class at the top of the window (max 3 lines).</td><td class="nowrap">after startup</td><td class="nowrap"><code>lazy/treesitter.lua</code></td></tr>
+            <tr class="cat"><th colspan="4" scope="rowgroup">Language servers</th></tr>
+            <tr><td class="nowrap">nvim-lspconfig</td><td>Default server configurations (<code>lsp/*.lua</code>).</td><td class="nowrap">startup</td><td class="nowrap"><code>lazy/mason.lua</code></td></tr>
+            <tr><td class="nowrap">mason.nvim</td><td>Installs servers and CLI tools; its <code>bin/</code> is added to Neovim's <code>PATH</code>.</td><td class="nowrap">startup</td><td class="nowrap"><code>lazy/mason.lua</code></td></tr>
+            <tr><td class="nowrap">mason-lspconfig.nvim</td><td>Installs the listed servers and enables every installed one (except <code>stylua</code>).</td><td class="nowrap">startup</td><td class="nowrap"><code>lazy/mason.lua</code></td></tr>
+            <tr><td class="nowrap">mason-tool-installer.nvim</td><td>Keeps prettier, stylua, isort and black installed.</td><td class="nowrap">startup</td><td class="nowrap"><code>lazy/mason.lua</code></td></tr>
+            <tr><td class="nowrap">cmp-nvim-lsp</td><td>Advertises nvim-cmp's completion capabilities to every server.</td><td class="nowrap">first file</td><td class="nowrap"><code>lazy/lsp.lua</code></td></tr>
+            <tr><td class="nowrap">lazydev.nvim</td><td>Neovim API types for lua_ls when editing this config.</td><td class="nowrap">first file</td><td class="nowrap"><code>lazy/lsp.lua</code></td></tr>
+            <tr><td class="nowrap">schemastore.nvim</td><td>JSON schemas for jsonls (package.json, tsconfig, …).</td><td class="nowrap">first file</td><td class="nowrap"><code>lazy/lsp.lua</code></td></tr>
+            <tr class="cat"><th colspan="4" scope="rowgroup">Completion &amp; formatting</th></tr>
+            <tr><td class="nowrap">nvim-cmp</td><td>Completion menu with documentation window.</td><td class="nowrap">insert mode</td><td class="nowrap"><code>lazy/cmp.lua</code></td></tr>
+            <tr><td class="nowrap">cmp-buffer · cmp-path · cmp_luasnip</td><td>Completion sources for buffer words, file paths and snippets.</td><td class="nowrap">insert mode</td><td class="nowrap"><code>lazy/cmp.lua</code></td></tr>
+            <tr><td class="nowrap">conform.nvim</td><td>Runs formatters on save and on demand.</td><td class="nowrap">first save / keys</td><td class="nowrap"><code>lazy/conform.lua</code></td></tr>
+            <tr class="cat"><th colspan="4" scope="rowgroup">AI &amp; fun</th></tr>
+            <tr><td class="nowrap">sidekick.nvim</td><td>Copilot next-edit suggestions and AI CLIs (Claude and others) in tmux.</td><td class="nowrap">its keys</td><td class="nowrap"><code>lazy/ai.lua</code></td></tr>
+            <tr><td class="nowrap">cellular-automaton.nvim</td><td>Makes your code rain (<code>&lt;leader&gt;fml</code>).</td><td class="nowrap">on command</td><td class="nowrap"><code>lazy/init.lua</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout" style="--c: var(--overlay1)">
+        <strong>Disabled:</strong> <code>lazy/noob.lua.off</code> holds which-key, hardtime.nvim, precognition.nvim and vim-be-good. Rename it to <code>noob.lua</code> to bring them back.
+      </div>
+    </section>
+
+    <section id="servers">
+      <div class="section-head">
+        <h2>Language servers</h2>
+        <p>Installed by Mason and enabled automatically. Servers without an override file use nvim-lspconfig's defaults.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Server</th><th scope="col">Filetypes</th><th scope="col">Notes</th><th scope="col">Override</th></tr></thead>
+          <tbody>
+            <tr><td class="nowrap"><code>ts_ls</code></td><td>JavaScript, TypeScript, JSX, TSX, Vue</td><td>Loads <code>@vue/typescript-plugin</code> for Vue; inlay hints configured (off until <code>&lt;leader&gt;uh</code>); "suggestion" diagnostics disabled.</td><td class="nowrap"><code>ts_ls.lua</code></td></tr>
+            <tr><td class="nowrap"><code>vue_ls</code></td><td>Vue</td><td>Works together with ts_ls (hybrid mode).</td><td>—</td></tr>
+            <tr><td class="nowrap"><code>eslint</code></td><td>JS / TS / JSX / TSX, Vue, Svelte, Astro, Angular templates</td><td>Starts only inside a project (lockfile or <code>.git</code>); its fixes run after prettier on save; <code>:LspEslintFixAll</code>.</td><td class="nowrap"><code>eslint.lua</code></td></tr>
+            <tr><td class="nowrap"><code>angularls</code></td><td>TypeScript, HTML, TSX, Angular templates</td><td>Starts only in Angular / Nx workspaces (<code>angular.json</code> or <code>nx.json</code>).</td><td class="nowrap"><code>angularls.lua</code></td></tr>
+            <tr><td class="nowrap"><code>html</code></td><td>HTML</td><td>Hover docs; <code>css.lint</code> setting avoids a crash on <code>&lt;style&gt;</code> blocks.</td><td class="nowrap"><code>html.lua</code></td></tr>
+            <tr><td class="nowrap"><code>cssls</code></td><td>CSS, SCSS, Less</td><td>Unknown at-rules ignored (Tailwind's <code>@apply</code>, <code>@tailwind</code>, …).</td><td class="nowrap"><code>cssls.lua</code></td></tr>
+            <tr><td class="nowrap"><code>tailwindcss</code></td><td>HTML, Angular templates, CSS / SCSS, JS / TS / JSX / TSX, Vue, Astro, Svelte</td><td>Only in Tailwind projects; <code>ngClass</code> is recognized as a class attribute.</td><td class="nowrap"><code>tailwindcss.lua</code></td></tr>
+            <tr><td class="nowrap"><code>emmet_ls</code></td><td>HTML, Angular templates, CSS / SCSS / Sass / Less, JSX / TSX, Vue, Svelte, Astro, …</td><td>Emmet abbreviations in the completion menu.</td><td>—</td></tr>
+            <tr><td class="nowrap"><code>svelte</code></td><td>Svelte</td><td><code>:LspMigrateToSvelte5</code> in Svelte buffers.</td><td>—</td></tr>
+            <tr><td class="nowrap"><code>astro</code></td><td>Astro</td><td>—</td><td>—</td></tr>
+            <tr><td class="nowrap"><code>jsonls</code></td><td>JSON, JSONC</td><td>SchemaStore schemas: validation and completion for package.json, tsconfig, CI files, …</td><td class="nowrap"><code>jsonls.lua</code></td></tr>
+            <tr><td class="nowrap"><code>lua_ls</code></td><td>Lua</td><td>Neovim types via lazydev; its formatter is off (stylua formats Lua).</td><td class="nowrap"><code>lua_ls.lua</code></td></tr>
+            <tr><td class="nowrap"><code>rust_analyzer</code></td><td>Rust</td><td>Clippy on save, inlay hints, proc macros. Needs a Rust toolchain from <code>rustup</code>.</td><td class="nowrap"><code>rust_analyzer.lua</code></td></tr>
+            <tr><td class="nowrap"><code>pyright</code></td><td>Python</td><td>Type checking for open files.</td><td>—</td></tr>
+            <tr><td class="nowrap"><code>graphql</code></td><td>GraphQL, JSX, TSX</td><td>Needs a GraphQL config file in the project for more than highlighting.</td><td>—</td></tr>
+            <tr><td class="nowrap"><code>prismals</code></td><td>Prisma</td><td>Also formats <code>.prisma</code> files (LSP fallback).</td><td>—</td></tr>
+            <tr><td class="nowrap"><code>copilot</code></td><td>Everything</td><td>Inline ghost-text suggestions and Sidekick's next-edit suggestions.</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout" style="--c: var(--yellow)">
+        <strong>Auto-enable gotcha:</strong> mason-lspconfig enables <em>every</em> installed Mason package that maps to a server, including tools installed by mason-tool-installer. That's why <code>stylua</code> is listed in <code>automatic_enable.exclude</code>: it's only used as a formatter.
+      </div>
+    </section>
+
+    <section id="formatting">
+      <div class="section-head">
+        <h2>Formatting</h2>
+        <p>conform.nvim formats on every save. Formatters are picked per filetype in <code>lua/acastillo/lazy/conform.lua</code>.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Filetypes</th><th scope="col">On save</th></tr></thead>
+          <tbody>
+            <tr><td><code>javascript</code> <code>javascriptreact</code> <code>typescript</code> <code>typescriptreact</code> <code>vue</code> <code>svelte</code> <code>astro</code> <code>htmlangular</code></td><td>prettier, then the eslint server's fixes (when eslint is running for the project)</td></tr>
+            <tr><td><code>html</code> <code>css</code> <code>scss</code> <code>less</code> <code>json</code> <code>jsonc</code> <code>yaml</code> <code>markdown</code> <code>graphql</code></td><td>prettier</td></tr>
+            <tr><td><code>lua</code></td><td>stylua, using <code>stylua.toml</code> (2 spaces, 120 columns)</td></tr>
+            <tr><td><code>python</code></td><td>isort, then black</td></tr>
+            <tr><td>Everything else</td><td>The language server's formatter, if it has one (rust-analyzer → rustfmt, prismals, …)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <ul>
+          <li>prettier comes from the project's <code>node_modules</code> when it exists (so the project's version, config and plugins apply), otherwise from Mason.</li>
+          <li>Svelte and Astro need <code>prettier-plugin-svelte</code> / <code>prettier-plugin-astro</code> in the project; Angular projects should map <code>.html</code> to prettier's <code>angular</code> parser.</li>
+          <li><code>&lt;leader&gt;W</code> saves once without formatting; <code>&lt;leader&gt;cf</code> formats on demand (just the selection in visual mode). Each save waits up to 3 s.</li>
+          <li>Trailing whitespace is stripped on save (except markdown, diff, gitcommit and mail), and skipped when saving with <code>&lt;leader&gt;W</code>.</li>
+          <li><code>:ConformInfo</code> shows which formatters apply to the current buffer, plus the log.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="treesitter">
+      <div class="section-head">
+        <h2>Treesitter</h2>
+        <p>Parsers installed by nvim-treesitter (the dashed ones ship with Neovim). Highlighting, folds and indentation start automatically for any filetype with a parser.</p>
+      </div>
+      <div class="tags">
+        <span class="tag">angular</span><span class="tag">astro</span><span class="tag">bash</span><span class="tag">css</span><span class="tag">diff</span><span class="tag">git_rebase</span><span class="tag">gitcommit</span><span class="tag">graphql</span><span class="tag">html</span><span class="tag">javascript</span><span class="tag">jsdoc</span><span class="tag">json</span><span class="tag">lua</span><span class="tag">markdown</span><span class="tag">markdown_inline</span><span class="tag">prisma</span><span class="tag">python</span><span class="tag">regex</span><span class="tag">rust</span><span class="tag">scss</span><span class="tag">svelte</span><span class="tag">toml</span><span class="tag">tsx</span><span class="tag">typescript</span><span class="tag">vue</span><span class="tag">yaml</span>
+        <span class="tag bundled">c</span><span class="tag bundled">query</span><span class="tag bundled">vim</span><span class="tag bundled">vimdoc</span>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--green)"></span>Add a language</h3>
+          <p>Append it to the list in <code>lazy/treesitter.lua</code> (installed on the next start) or run <code>:TSInstall {lang}</code>. <code>:TSUpdate</code> updates them all.</p>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--blue)"></span>Folds &amp; context</h3>
+          <p>Folds come from treesitter but start open (<code>foldlevel=99</code>). nvim-treesitter-context pins the enclosing function at the top in windows of 20+ lines; <code>[C</code> jumps to it.</p>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--mauve)"></span>Smart selection</h3>
+          <p>Neovim 0.12 adds <code>an</code> / <code>in</code> and <code>]n</code> / <code>[n</code> to grow and move a selection along syntax nodes (see <a href="#k-select">Selection keymaps</a>).</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="aids">
+      <div class="section-head">
+        <h2>Diagnostics, completion &amp; AI</h2>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--red)"></span>Diagnostics</h3>
+          <ul>
+            <li>Inline text for warnings and errors only (<code>●</code> prefix; the source is shown when several servers report).</li>
+            <li>Gutter signs for every severity, sorted so errors win.</li>
+            <li><code>]d</code> / <code>[d</code> jump and open a float; <code>&lt;leader&gt;ud</code> hides them all.</li>
+            <li><code>&lt;leader&gt;xx</code> opens the full list in Trouble.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--blue)"></span>Completion</h3>
+          <ul>
+            <li>Sources in priority order: LSP, snippets, paths, then buffer words.</li>
+            <li>Bordered menu and docs window with kind icons.</li>
+            <li><code>&lt;CR&gt;</code> only confirms an item you selected; <code>&lt;C-y&gt;</code> takes the first.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--green)"></span>Copilot &amp; Sidekick</h3>
+          <ul>
+            <li>Ghost-text suggestions from the <code>copilot</code> language server (Neovim 0.12 inline completion): <code>&lt;C-f&gt;</code> accepts, <code>&lt;C-g&gt;</code> cycles.</li>
+            <li><code>&lt;Tab&gt;</code> in normal mode jumps to / applies the next-edit suggestion.</li>
+            <li><code>&lt;leader&gt;aa</code> / <code>&lt;leader&gt;ac</code> open AI CLIs in tmux.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--teal)"></span>Spelling</h3>
+          <ul>
+            <li>On for markdown, text and commit messages, in English and Spanish.</li>
+            <li><code>]s</code> / <code>[s</code> to move, <code>z=</code> for suggestions, <code>zg</code> to add a word.</li>
+            <li>Dictionaries live in <code>~/.local/share/nvim/site/spell</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--peach)"></span>Snacks modules</h3>
+          <ul>
+            <li>On: bigfile, indent, input, notifier (3 s), picker, quickfile, scope, scroll, statuscolumn, words.</li>
+            <li>Off: dashboard, image, and the explorer as netrw replacement (Oil opens directories; <code>&lt;leader&gt;e</code> still works).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--lavender)"></span>Lua development</h3>
+          <ul>
+            <li>lazydev gives lua_ls the Neovim and plugin types.</li>
+            <li><code>dd(...)</code> and <code>bt()</code> are global helpers; <code>:=</code> and <code>vim.print</code> pretty-print through Snacks.</li>
+            <li><code>&lt;leader&gt;&lt;leader&gt;</code> sources the current file.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="keymaps">
+      <div class="section-head">
+        <h2>Keymaps</h2>
+        <p>Every mapping from this config, the plugin keys that matter inside special windows, and the Neovim 0.12 defaults worth knowing. Type to filter (press <kbd>/</kbd> from anywhere), or pick a mode. Inside Neovim, <code>&lt;leader&gt;sk</code> searches the live keymaps.</p>
+        <div class="legend">
+          <span><kbd class="leader">Space</kbd> leader</span>
+          <span><kbd><span class="mod">Ctrl</span>d</kbd> = <code>&lt;C-d&gt;</code></span>
+          <span><span class="ph">motion</span> any motion or text object</span>
+          <span><span class="mode mode-n">N</span>normal</span>
+          <span><span class="mode mode-i">I</span>insert</span>
+          <span><span class="mode mode-v">V</span>visual</span>
+          <span><span class="mode mode-s">S</span>select</span>
+          <span><span class="mode mode-o">O</span>operator-pending</span>
+          <span><span class="mode mode-t">T</span>terminal</span>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom:.2rem">Daily drivers</h3>
+      <div class="drivers" id="drivers"></div>
+
+      <div class="toolbar" role="search">
+        <label class="search">
+          <span class="visually-hidden">Filter keymaps</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input id="q" type="search" placeholder="Filter: git, rename, leader f, ctrl, quickfix…" autocomplete="off" spellcheck="false">
+          <kbd class="hint" aria-hidden="true">/</kbd>
+        </label>
+        <div class="chips" role="group" aria-label="Filter by mode">
+          <button class="chip" type="button" data-mode="all" aria-pressed="true">All</button>
+          <button class="chip" type="button" data-mode="n" aria-pressed="false">Normal</button>
+          <button class="chip" type="button" data-mode="i" aria-pressed="false">Insert</button>
+          <button class="chip" type="button" data-mode="v" aria-pressed="false">Visual</button>
+          <button class="chip" type="button" data-mode="t" aria-pressed="false">Terminal</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="raw"> Vim notation</label>
+        <span class="count" id="count" aria-live="polite"></span>
+      </div>
+
+      <noscript><p class="empty">The keymap tables are rendered with JavaScript. Enable it to see them.</p></noscript>
+      <div id="keymap-groups"></div>
+      <p class="empty" id="empty" hidden>No keymaps match. Try fewer words or another mode.</p>
+    </section>
+
+    <section id="heads-up">
+      <div class="section-head">
+        <h2>Heads-up</h2>
+        <p>Keys that do different things depending on mode or context, and defaults this config replaces.</p>
+      </div>
+      <ul class="heads-up">
+        <li><strong><code>&lt;C-j&gt;</code> / <code>&lt;C-k&gt;</code></strong> move between splits and tmux panes in normal mode, jump snippet placeholders in insert / select mode, and move through results inside pickers.</li>
+        <li><strong><code>&lt;C-l&gt;</code></strong> moves to the right split in normal mode (replacing Neovim's redraw / clear-highlight) and expands a snippet in insert mode.</li>
+        <li><strong><code>&lt;C-f&gt;</code></strong> in insert mode accepts the Copilot suggestion, except while the completion docs window is open: then it scrolls the docs.</li>
+        <li><strong><code>&lt;C-e&gt;</code></strong> in insert mode closes the completion menu when it's open; otherwise it cycles a snippet choice.</li>
+        <li><strong><code>&lt;C-g&gt;</code></strong> (cycle Copilot) fires after a short pause, because nvim-surround's <code>&lt;C-g&gt;s</code> / <code>&lt;C-g&gt;S</code> start with the same key.</li>
+        <li><strong><code>]]</code> / <code>[[</code></strong> jump between references of the word under the cursor (Snacks words), not between sections.</li>
+        <li><strong><code>&lt;Tab&gt;</code></strong> in normal mode applies Copilot next-edit suggestions; when there isn't one it's the usual jump forward.</li>
+        <li><strong><code>gI</code></strong> and <strong><code>&lt;C-w&gt;z</code></strong> replace Vim's "insert at column 1" and "close the preview window".</li>
+        <li><strong>Format on save</strong> also runs prettier on Markdown, YAML, JSON and HTML. In repos that don't use prettier, save with <code>&lt;leader&gt;W</code>.</li>
+      </ul>
+    </section>
+
+    <section id="commands">
+      <div class="section-head">
+        <h2>Commands</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            <tr><td class="nowrap"><code>:Lazy</code></td><td>Plugin manager UI. <code>:Lazy sync</code> installs, updates and cleans; <code>:Lazy profile</code> shows startup time.</td></tr>
+            <tr><td class="nowrap"><code>:Mason</code></td><td>Servers and tools. In the window: <code>U</code> updates everything, <code>i</code> installs, <code>X</code> uninstalls, <code>g?</code> help. <code>:MasonUpdate</code> refreshes the registry.</td></tr>
+            <tr><td class="nowrap"><code>:ConformInfo</code></td><td>Formatters for the current buffer and the conform log.</td></tr>
+            <tr><td class="nowrap"><code>:lsp restart</code> · <code>stop</code> · <code>enable</code> · <code>disable</code></td><td>Built-in LSP management (Neovim 0.12). Without a name, acts on the current buffer's servers.</td></tr>
+            <tr><td class="nowrap"><code>:checkhealth</code></td><td>Health report; <code>:checkhealth vim.lsp</code> lists every server config and attached client.</td></tr>
+            <tr><td class="nowrap"><code>:LspEslintFixAll</code></td><td>Apply every eslint fix in the buffer (when eslint is attached).</td></tr>
+            <tr><td class="nowrap"><code>:LspMigrateToSvelte5</code></td><td>Migrate a Svelte component to Svelte 5 syntax.</td></tr>
+            <tr><td class="nowrap"><code>:TSUpdate</code> · <code>:TSInstall</code> · <code>:TSUninstall</code> · <code>:TSLog</code></td><td>Manage treesitter parsers.</td></tr>
+            <tr><td class="nowrap"><code>:Trouble {mode} toggle</code></td><td>Open a Trouble panel, for example <code>:Trouble diagnostics toggle</code>.</td></tr>
+            <tr><td class="nowrap"><code>:Oil [dir]</code></td><td>Open a directory in Oil.</td></tr>
+            <tr><td class="nowrap"><code>:restart</code></td><td>Restart Neovim and restore the session (also <code>ZR</code>).</td></tr>
+            <tr><td class="nowrap"><code>:CellularAutomaton make_it_rain</code></td><td>Purely decorative. <code>game_of_life</code> also works.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="maintenance">
+      <div class="section-head">
+        <h2>Maintenance</h2>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--green)"></span>Add a plugin</h3>
+          <p>Create <code>lua/acastillo/lazy/&lt;name&gt;.lua</code> returning a lazy.nvim spec. It's imported automatically; commit <code>lazy-lock.json</code> afterwards.</p>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--overlay1)"></span>Disable a plugin</h3>
+          <p>Rename its file to <code>*.lua.off</code> (like <code>noob.lua.off</code>) or delete it, then run <code>:Lazy clean</code>.</p>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--blue)"></span>Add a language server</h3>
+          <p>Add it to <code>ensure_installed</code> in <code>lazy/mason.lua</code>; put overrides in <code>after/lsp/&lt;name&gt;.lua</code>. CLI-only tools that map to a server go in <code>automatic_enable.exclude</code>.</p>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--peach)"></span>Add a formatter</h3>
+          <p>Add the filetype to <code>formatters_by_ft</code> in <code>lazy/conform.lua</code> and the tool to mason-tool-installer in <code>lazy/mason.lua</code>.</p>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--mauve)"></span>Update everything</h3>
+          <p><code>:Lazy sync</code>, then <code>:Mason</code> and <code>U</code>, then <code>:TSUpdate</code>. Commit <code>lazy-lock.json</code>.</p>
+        </div>
+        <div class="card">
+          <h3><span class="dot" style="--c: var(--teal)"></span>Keep this page current</h3>
+          <p>It lives at <code>docs/reference.html</code>. Keymaps are the <code>GROUPS</code> list in the script at the bottom; update it when mappings, plugins or servers change.</p>
+        </div>
+      </div>
+      <div class="callout" style="--c: var(--yellow)">
+        <strong>Expected <code>:checkhealth</code> notes</strong>
+        <ul>
+          <li><strong>lazy</strong> "found existing packages" and <strong>vim.pack</strong> "lockfile is absent": catppuccin's integration auto-detection calls <code>vim.pack.get()</code>, which recreates an empty <code>~/.local/share/nvim/site/pack/core</code>. Harmless.</li>
+          <li><strong>mason</strong> Go, cargo, Composer, PHP, Julia and Java not found: only needed to build packages written in those languages. For Rust, install the toolchain with <code>rustup</code>.</li>
+          <li><strong>snacks</strong> image errors (ImageMagick, Ghostscript, LaTeX, Mermaid): the image module is disabled. "which-key not installed" only affects toggle labels.</li>
+          <li><strong>Logs:</strong> language servers write to <code>~/.local/state/nvim/lsp.log</code>; formatter output is in <code>:ConformInfo</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      Generated on Dec 20, 2026 from <code>~/dotfiles/nvim/.config/nvim</code> (Neovim 0.12.6). Open it with <code>open ~/.config/nvim/docs/reference.html</code>.
+    </footer>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // Where each mapping comes from: [short label, full description shown on hover]
+  const SOURCES = {
+    mappings: ["mappings.lua", "lua/acastillo/mappings.lua"],
+    lsp: ["lsp.lua", "lua/acastillo/lsp.lua (created on LspAttach, buffer-local)"],
+    snacks: ["snacks", "lua/acastillo/lazy/snacks.lua"],
+    conform: ["conform", "lua/acastillo/lazy/conform.lua"],
+    harpoon: ["harpoon", "lua/acastillo/lazy/harpoon.lua"],
+    trouble: ["trouble", "lua/acastillo/lazy/trouble.lua and trouble.nvim defaults"],
+    quicker: ["quicker", "lua/acastillo/lazy/quicker.lua"],
+    tmux: ["tmux-navigator", "lua/acastillo/lazy/tmux.lua"],
+    luasnip: ["luasnip", "lua/acastillo/lazy/snippets.lua"],
+    cmp: ["nvim-cmp", "lua/acastillo/lazy/cmp.lua"],
+    sidekick: ["sidekick", "lua/acastillo/lazy/ai.lua"],
+    context: ["ts-context", "lua/acastillo/lazy/treesitter.lua"],
+    surround: ["surround", "nvim-surround default mappings"],
+    oil: ["oil", "oil.nvim defaults and lua/acastillo/lazy/oil.lua"],
+    picker: ["picker", "Snacks picker defaults"],
+    explorer: ["explorer", "Snacks explorer defaults"],
+    builtin: ["built-in", "Neovim 0.12 default"],
+  };
+
+  // m: modes (n i v x s o t), k: keys (string or list of alternatives), d: description,
+  // n: extra note, s: source key, star: also listed under "Daily drivers".
+  // Text between backticks in d / n / scope is rendered as code.
+  const GROUPS = [
+    {
+      id: "k-find",
+      title: "Find files & buffers",
+      scope: "Global",
+      maps: [
+        { m: "n", k: "<leader><space>", d: "Smart find: buffers, recent and project files, ranked by frecency", s: "snacks", star: true },
+        { m: "n", k: "<leader>ff", d: "Find files", s: "snacks", star: true },
+        { m: "n", k: "<leader>fg", d: "Find git-tracked files", s: "snacks" },
+        { m: "n", k: "<leader>fr", d: "Recent files", s: "snacks" },
+        { m: "n", k: "<leader>fc", d: "Find a file in the Neovim config", s: "snacks" },
+        { m: "n", k: "<leader>fp", d: "Projects", s: "snacks" },
+        { m: "n", k: "<leader>,", d: "Switch buffer", s: "snacks", star: true },
+        { m: "n", k: "<leader>fb", d: "Switch buffer (same as `<leader>,`)", s: "snacks" },
+        { m: "n", k: ["]b", "[b"], d: "Next / previous buffer", s: "builtin" },
+        { m: "n", k: "<leader>bd", d: "Delete the buffer, keep the window layout", s: "snacks" },
+        { m: "n", k: "<leader>e", d: "File explorer (tree)", s: "snacks", star: true },
+        { m: "n", k: "<leader>m", d: "Oil: edit the current file's directory as a buffer", s: "mappings", star: true },
+        { m: "n", k: "<leader>cR", d: "Rename the current file", n: "Servers that support it update the imports", s: "snacks" },
+        { m: "n", k: "<leader>ha", d: "Harpoon: add the current file", s: "harpoon", star: true },
+        { m: "n", k: "<leader>hl", d: "Harpoon: menu (reorder or delete lines like text)", s: "harpoon", star: true },
+        { m: "n", k: "<leader>h{1–4}", d: "Harpoon: jump to file 1–4", s: "harpoon" },
+        { m: "n", k: ["<leader>hn", "<leader>hp"], d: "Harpoon: next / previous file", s: "harpoon" },
+      ],
+    },
+    {
+      id: "k-search",
+      title: "Search & pickers",
+      scope: "Global (each opens a Snacks picker)",
+      maps: [
+        { m: "n", k: "<leader>/", d: "Grep the project", s: "snacks", star: true },
+        { m: "n", k: "<leader>sg", d: "Grep the project (same as `<leader>/`)", s: "snacks" },
+        { m: "nx", k: "<leader>sw", d: "Grep the word under the cursor / the selection", s: "snacks", star: true },
+        { m: "n", k: "<leader>sB", d: "Grep the open buffers", s: "snacks" },
+        { m: "n", k: "<leader>sb", d: "Search lines in the current buffer", s: "snacks" },
+        { m: "n", k: "<leader>sR", d: "Resume the last picker", s: "snacks" },
+        { m: "n", k: "<leader>sk", d: "Search keymaps", s: "snacks" },
+        { m: "n", k: "<leader>sh", d: "Help pages", s: "snacks" },
+        { m: "n", k: "<leader>sC", d: "Commands", s: "snacks" },
+        { m: "n", k: ["<leader>:", "<leader>sc"], d: "Command history", s: "snacks" },
+        { m: "n", k: "<leader>s/", d: "Search history", s: "snacks" },
+        { m: "n", k: '<leader>s"', d: "Registers", s: "snacks" },
+        { m: "n", k: "<leader>sm", d: "Marks", s: "snacks" },
+        { m: "n", k: "<leader>sj", d: "Jumplist", s: "snacks" },
+        { m: "n", k: "<leader>su", d: "Undo history, with a diff preview", s: "snacks", star: true },
+        { m: "n", k: "<leader>sa", d: "Autocommands", s: "snacks" },
+        { m: "n", k: "<leader>sH", d: "Highlight groups", s: "snacks" },
+        { m: "n", k: "<leader>si", d: "Icons and glyphs", s: "snacks" },
+        { m: "n", k: "<leader>sM", d: "Man pages", s: "snacks" },
+        { m: "n", k: "<leader>sp", d: "Plugin specs (lazy.nvim)", s: "snacks" },
+        { m: "x", k: ["*", "#"], d: "Search for the selected text forward / backward", s: "builtin" },
+      ],
+    },
+    {
+      id: "k-git",
+      title: "Git",
+      scope: "Global",
+      maps: [
+        { m: "n", k: "<leader>gg", d: "Lazygit", s: "snacks", star: true },
+        { m: "n", k: "<leader>gs", d: "Status", s: "snacks" },
+        { m: "n", k: "<leader>gd", d: "Diff hunks", s: "snacks" },
+        { m: "n", k: "<leader>gl", d: "Log", s: "snacks" },
+        { m: "n", k: "<leader>gL", d: "Log for the current line", s: "snacks" },
+        { m: "n", k: "<leader>gf", d: "Log for the current file", s: "snacks" },
+        { m: "n", k: "<leader>gb", d: "Branches", s: "snacks" },
+        { m: "n", k: "<leader>gS", d: "Stash", s: "snacks" },
+        { m: "nv", k: "<leader>gB", d: "Open the file / selection on the git remote in the browser", s: "snacks" },
+      ],
+    },
+    {
+      id: "k-lsp",
+      title: "Code navigation & LSP",
+      scope: "Need a language server; `K`, `<leader>c…`, `<leader>w…` and `<leader>rs` only exist in buffers that have one",
+      maps: [
+        { m: "n", k: "gd", d: "Go to definition", s: "snacks", star: true },
+        { m: "n", k: "gR", d: "References", s: "snacks", star: true },
+        { m: "n", k: "gI", d: "Go to implementation", s: "snacks" },
+        { m: "n", k: "gy", d: "Go to type definition", s: "snacks" },
+        { m: "n", k: "gD", d: "Go to declaration", s: "snacks" },
+        { m: "n", k: "K", d: "Hover documentation", s: "lsp", star: true },
+        { m: "nv", k: "<leader>ca", d: "Code action", s: "lsp", star: true },
+        { m: "n", k: "<leader>cr", d: "Rename symbol", s: "lsp", star: true },
+        { m: "n", k: "<leader>ss", d: "Document symbols", s: "snacks" },
+        { m: "n", k: "<leader>sS", d: "Workspace symbols", s: "snacks" },
+        { m: "n", k: "<leader>cs", d: "Symbols sidebar", s: "trouble" },
+        { m: "n", k: "<leader>cl", d: "Definitions / references panel", s: "trouble" },
+        { m: "nt", k: ["]]", "[["], d: "Next / previous reference of the word under the cursor", s: "snacks" },
+        { m: "n", k: "[C", d: "Jump to the enclosing context (the sticky header)", n: "Treesitter-based, works without a server", s: "context" },
+        { m: "n", k: "<leader>rs", d: "Restart this buffer's language servers (`:lsp restart`)", s: "lsp" },
+        { m: "n", k: ["<leader>wa", "<leader>wr"], d: "Add / remove a workspace folder", s: "lsp" },
+        { m: "n", k: "<leader>wl", d: "List workspace folders", s: "lsp" },
+        { m: "is", k: "<C-s>", d: "Signature help", s: "builtin" },
+        { m: "n", k: "grn", d: "Rename symbol", s: "builtin" },
+        { m: "nx", k: "gra", d: "Code action", s: "builtin" },
+        { m: "n", k: "grr", d: "References (in the quickfix list)", s: "builtin" },
+        { m: "n", k: "gri", d: "Go to implementation", s: "builtin" },
+        { m: "n", k: "grt", d: "Go to type definition", s: "builtin" },
+        { m: "n", k: "grx", d: "Run the code lens on this line", s: "builtin" },
+        { m: "n", k: "gO", d: "Document symbols (in the location list)", s: "builtin" },
+      ],
+    },
+    {
+      id: "k-diagnostics",
+      title: "Diagnostics & lists",
+      scope: "Global",
+      maps: [
+        { m: "n", k: ["]d", "[d"], d: "Next / previous diagnostic, opening a float", s: "builtin", star: true },
+        { m: "n", k: ["]D", "[D"], d: "Last / first diagnostic in the buffer", s: "builtin" },
+        { m: "n", k: "<leader>cd", d: "Show the line's diagnostics in a float", n: "Buffers with a language server", s: "lsp" },
+        { m: "n", k: "<C-w>d", d: "Show the diagnostics under the cursor in a float", s: "builtin" },
+        { m: "n", k: "<leader>cq", d: "Send the buffer's diagnostics to the location list", n: "Buffers with a language server", s: "lsp" },
+        { m: "n", k: "<leader>xx", d: "Diagnostics panel (workspace)", s: "trouble", star: true },
+        { m: "n", k: "<leader>xX", d: "Diagnostics panel (current buffer)", s: "trouble" },
+        { m: "n", k: "<leader>sd", d: "Diagnostics picker (workspace)", s: "snacks" },
+        { m: "n", k: "<leader>sD", d: "Diagnostics picker (current buffer)", s: "snacks" },
+        { m: "n", k: "<leader>q", d: "Toggle the quickfix window", s: "quicker" },
+        { m: "n", k: "<leader>l", d: "Toggle the location list window", s: "quicker" },
+        { m: "n", k: ["]q", "[q"], d: "Next / previous quickfix item", s: "builtin" },
+        { m: "n", k: ["]Q", "[Q"], d: "Last / first quickfix item", s: "builtin" },
+        { m: "n", k: ["]l", "[l"], d: "Next / previous location-list item", s: "builtin" },
+        { m: "n", k: ["<leader>k", "<leader>j"], d: "Next / previous location-list item, centered", s: "mappings" },
+        { m: "n", k: ["<leader>xQ", "<leader>xL"], d: "Quickfix / location list in a Trouble panel", s: "trouble" },
+        { m: "n", k: ["<leader>sq", "<leader>sl"], d: "Quickfix / location list picker", s: "snacks" },
+      ],
+    },
+    {
+      id: "k-format",
+      title: "Formatting & saving",
+      scope: "Global; formatting also runs on every save",
+      maps: [
+        { m: "nv", k: "<leader>cf", d: "Format the buffer, or just the selection", s: "conform", star: true },
+        { m: "n", k: "<leader>W", d: "Save once without formatting", s: "conform", star: true },
+      ],
+    },
+    {
+      id: "k-insert",
+      title: "Completion, snippets & Copilot",
+      scope: "Insert mode (snippet jumps also work in select mode)",
+      maps: [
+        { m: "i", k: "<C-Space>", d: "Open the completion menu", s: "cmp" },
+        { m: "i", k: ["<C-n>", "<C-p>"], d: "Next / previous completion item", s: "cmp" },
+        { m: "i", k: "<CR>", d: "Confirm the selected item (inserts a newline when nothing is selected)", s: "cmp" },
+        { m: "i", k: "<C-y>", d: "Confirm, picking the first item if none is selected", s: "cmp" },
+        { m: "i", k: "<C-e>", d: "Close the completion menu", s: "cmp" },
+        { m: "i", k: "<C-b>", d: "Scroll the completion docs up", s: "cmp" },
+        { m: "i", k: "<C-f>", d: "Accept the Copilot suggestion", n: "Scrolls the completion docs down instead while they're open", s: "lsp", star: true },
+        { m: "i", k: "<C-g>", d: "Cycle Copilot suggestions", n: "Fires after a short pause: `<C-g>s` / `<C-g>S` belong to surround", s: "lsp" },
+        { m: "i", k: "<C-l>", d: "Expand the snippet", s: "luasnip" },
+        { m: "is", k: ["<C-j>", "<C-k>"], d: "Jump to the next / previous snippet placeholder", s: "luasnip" },
+        { m: "is", k: "<C-e>", d: "Cycle a snippet choice", n: "Only when the completion menu is closed", s: "luasnip" },
+      ],
+    },
+    {
+      id: "k-ai",
+      title: "AI with Sidekick",
+      scope: "Copilot powers next-edit suggestions; CLI sessions run in tmux",
+      maps: [
+        { m: "n", k: "<Tab>", d: "Jump to / apply the Copilot next-edit suggestion", n: "Falls back to the normal `<Tab>` (jump forward)", s: "sidekick" },
+        { m: "n", k: "<leader>aa", d: "Toggle the AI CLI", s: "sidekick", star: true },
+        { m: "n", k: "<leader>ac", d: "Toggle Claude", s: "sidekick" },
+        { m: "n", k: "<leader>as", d: "Choose a CLI tool", s: "sidekick" },
+        { m: "nitx", k: "<C-.>", d: "Focus the CLI window", s: "sidekick" },
+        { m: "nx", k: "<leader>at", d: "Send this: the cursor position or the selection", s: "sidekick" },
+        { m: "n", k: "<leader>af", d: "Send the current file", s: "sidekick" },
+        { m: "x", k: "<leader>av", d: "Send the visual selection", s: "sidekick" },
+        { m: "nx", k: "<leader>ap", d: "Pick a prompt", s: "sidekick" },
+        { m: "n", k: "<leader>ad", d: "Detach a CLI session", s: "sidekick" },
+      ],
+    },
+    {
+      id: "k-editing",
+      title: "Editing",
+      scope: "Global",
+      maps: [
+        { m: "x", k: "<leader>p", d: "Paste over the selection without losing the register", s: "mappings", star: true },
+        { m: "nv", k: "<leader>y", d: "Yank to the system clipboard", s: "mappings", star: true },
+        { m: "n", k: "<leader>Y", d: "Yank the line to the system clipboard", s: "mappings" },
+        { m: "nv", k: "<leader>d", d: "Delete without yanking", s: "mappings" },
+        { m: "v", k: ["J", "K"], d: "Move the selection down / up, re-indenting it", s: "mappings" },
+        { m: "n", k: "J", d: "Join lines, keeping the cursor in place", s: "mappings" },
+        { m: "nx", k: "gc{motion}", d: "Toggle comments over a motion or the selection", n: "`gcip` = paragraph; `dgc` deletes a comment block", s: "builtin", star: true },
+        { m: "n", k: "gcc", d: "Toggle the comment on the line", s: "builtin" },
+        { m: "n", k: ["]<Space>", "[<Space>"], d: "Add an empty line below / above", s: "builtin" },
+        { m: "n", k: "Y", d: "Yank to the end of the line", s: "builtin" },
+        { m: "nx", k: "gx", d: "Open the URL or path under the cursor", s: "builtin" },
+        { m: "n", k: "<leader><leader>", d: "Source the current file", s: "mappings" },
+        { m: "n", k: "Q", d: "Disabled (no accidental Ex mode)", s: "mappings" },
+        { m: "n", k: "<leader>fml", d: "Make it rain", s: "mappings" },
+      ],
+    },
+    {
+      id: "k-surround",
+      title: "Surround",
+      scope: "Targets: `b` ) · `B` } · `r` ] · `a` > · `q` any quote · `s` any pair · `t` HTML tag · `f` function call",
+      maps: [
+        { m: "n", k: "ys{motion}{char}", d: "Surround a motion", n: "`ysiw\"` quotes a word; `ysiwt` then `div` wraps it in a tag", s: "surround", star: true },
+        { m: "n", k: "yss{char}", d: "Surround the line", s: "surround" },
+        { m: "n", k: "ds{char}", d: "Delete a surrounding pair", n: "`ds\"`, `dst` (tag), `dsf` (function call)", s: "surround" },
+        { m: "n", k: "cs{old}{new}", d: "Change a surrounding pair", n: "`cs\"'` swaps double for single quotes", s: "surround" },
+        { m: "x", k: "S{char}", d: "Surround the selection", s: "surround" },
+        { m: "n", k: "yS{motion}{char}", d: "Surround a motion, putting the pair on new lines", s: "surround" },
+        { m: "n", k: "ySS{char}", d: "Surround the line, putting the pair on new lines", s: "surround" },
+        { m: "n", k: "cS{old}{new}", d: "Change a pair, putting the replacement on new lines", s: "surround" },
+        { m: "x", k: "gS{char}", d: "Surround the selection, putting the pair on new lines", s: "surround" },
+        { m: "i", k: "<C-g>s{char}", d: "Insert a pair around the cursor", s: "surround" },
+        { m: "i", k: "<C-g>S{char}", d: "Insert a pair around the cursor, on new lines", s: "surround" },
+      ],
+    },
+    {
+      id: "k-select",
+      title: "Selection & text objects",
+      scope: "Neovim 0.12 node selection (treesitter, falling back to the language server) and Snacks scopes",
+      maps: [
+        { m: "xo", k: "an", d: "Select the parent (outer) node; repeat to grow", s: "builtin" },
+        { m: "xo", k: "in", d: "Select a child (inner) node; repeat to shrink", s: "builtin" },
+        { m: "x", k: ["]n", "[n"], d: "Select the next / previous node", s: "builtin" },
+        { m: "x", k: ["]N", "[N"], d: "Extend the selection to the next / previous sibling", s: "builtin" },
+        { m: "xo", k: ["ii", "ai"], d: "Inner / full scope", n: "`vii` selects a block's body, `dai` deletes the whole block", s: "snacks" },
+        { m: "nxo", k: ["[i", "]i"], d: "Jump to the top / bottom edge of the scope", s: "snacks" },
+      ],
+    },
+    {
+      id: "k-windows",
+      title: "Windows, panes & scrolling",
+      scope: "Global",
+      maps: [
+        { m: "n", k: ["<C-h>", "<C-j>", "<C-k>", "<C-l>"], d: "Move to the split or tmux pane left / below / above / right", s: "tmux", star: true },
+        { m: "n", k: "<C-\\>", d: "Go back to the previous split or pane", s: "tmux" },
+        { m: "n", k: "<C-w>z", d: "Zoom the window into a new tab (close the tab to return)", s: "mappings" },
+        { m: "n", k: "<leader>Z", d: "Toggle zoom (maximize the window)", s: "snacks" },
+        { m: "n", k: "<leader>z", d: "Zen mode", s: "snacks" },
+        { m: "n", k: "<C-/>", d: "Toggle the floating terminal", n: "tmux sends it as `<C-_>`, which is mapped too", s: "snacks", star: true },
+        { m: "n", k: ["<C-d>", "<C-u>"], d: "Half a page down / up, cursor centered", s: "mappings" },
+        { m: "n", k: ["n", "N"], d: "Next / previous search match, centered", s: "mappings" },
+      ],
+    },
+    {
+      id: "k-ui",
+      title: "Toggles & UI",
+      scope: "Global; Snacks toggles report the new state in a notification",
+      maps: [
+        { m: "n", k: "<leader>us", d: "Toggle spelling", s: "snacks" },
+        { m: "n", k: "<leader>uw", d: "Toggle line wrap", s: "snacks" },
+        { m: "n", k: "<leader>ul", d: "Toggle line numbers", s: "snacks" },
+        { m: "n", k: "<leader>uL", d: "Toggle relative line numbers", s: "snacks" },
+        { m: "n", k: "<leader>ud", d: "Toggle diagnostics", s: "snacks" },
+        { m: "n", k: "<leader>uh", d: "Toggle inlay hints", s: "snacks" },
+        { m: "n", k: "<leader>uc", d: "Toggle conceal", s: "snacks" },
+        { m: "n", k: "<leader>uT", d: "Toggle treesitter highlighting", s: "snacks" },
+        { m: "n", k: "<leader>ub", d: "Toggle dark / light background", s: "snacks" },
+        { m: "n", k: "<leader>ug", d: "Toggle indent guides", s: "snacks" },
+        { m: "n", k: "<leader>uD", d: "Toggle dimming outside the current scope", s: "snacks" },
+        { m: "n", k: "<leader>uC", d: "Pick a colorscheme (live preview)", s: "snacks" },
+        { m: "n", k: "<leader>n", d: "Notification history", s: "snacks" },
+        { m: "n", k: "<leader>un", d: "Dismiss all notifications", s: "snacks" },
+        { m: "n", k: "<leader>.", d: "Toggle the scratch buffer", s: "snacks" },
+        { m: "n", k: "<leader>S", d: "Pick a scratch buffer", s: "snacks" },
+        { m: "n", k: "<leader>N", d: "Neovim news: what's new in this version", s: "snacks" },
+        { m: "n", k: "ZR", d: "Restart Neovim, restoring the session", s: "builtin" },
+      ],
+    },
+    {
+      id: "k-folds",
+      title: "Folds",
+      scope: "Treesitter folds; files open fully expanded",
+      maps: [
+        { m: "n", k: "za", d: "Toggle the fold under the cursor", s: "builtin" },
+        { m: "n", k: ["zc", "zo"], d: "Close / open the fold", s: "builtin" },
+        { m: "n", k: ["zM", "zR"], d: "Close / open every fold", s: "builtin" },
+      ],
+    },
+    {
+      id: "k-spell",
+      title: "Spelling",
+      scope: "On for markdown, text and commit messages (English and Spanish); `<leader>us` toggles it anywhere",
+      maps: [
+        { m: "n", k: ["]s", "[s"], d: "Next / previous misspelled word", s: "builtin" },
+        { m: "n", k: "z=", d: "Suggest corrections", s: "builtin" },
+        { m: "n", k: "zg", d: "Add the word to your dictionary", s: "builtin" },
+        { m: "n", k: "zw", d: "Mark the word as misspelled", s: "builtin" },
+        { m: "n", k: "zug", d: "Undo `zg` / `zw`", s: "builtin" },
+      ],
+    },
+    {
+      id: "k-picker",
+      title: "Inside a Snacks picker",
+      scope: "In the picker's input; press `?` in normal mode for the complete list",
+      maps: [
+        { m: "in", k: "<CR>", d: "Open the selected item", s: "picker" },
+        { m: "in", k: ["<C-n>", "<C-p>"], d: "Next / previous result", n: "`<C-j>` / `<C-k>` and the arrow keys work too", s: "picker" },
+        { m: "in", k: ["<Tab>", "<S-Tab>"], d: "Mark the item (multi-select) and move", s: "picker" },
+        { m: "in", k: "<C-a>", d: "Select all", s: "picker" },
+        { m: "in", k: "<C-q>", d: "Send the results, or the marked items, to the quickfix list", s: "picker" },
+        { m: "in", k: ["<C-s>", "<C-v>", "<C-t>"], d: "Open in a split / vertical split / tab", s: "picker" },
+        { m: "in", k: ["<C-f>", "<C-b>"], d: "Scroll the preview down / up", s: "picker" },
+        { m: "in", k: ["<C-d>", "<C-u>"], d: "Scroll the results down / up", s: "picker" },
+        { m: "in", k: "<C-g>", d: "Switch between live grep and filtering the results", s: "picker" },
+        { m: "in", k: ["<A-h>", "<A-i>"], d: "Toggle hidden / ignored files", s: "picker" },
+        { m: "in", k: ["<A-p>", "<A-m>"], d: "Toggle the preview / maximize", s: "picker" },
+        { m: "i", k: "<C-r><C-w>", d: "Insert the word that was under the cursor", s: "picker" },
+        { m: "i", k: "<C-c>", d: "Close", s: "picker" },
+        { m: "n", k: ["<Esc>", "q"], d: "Close (from normal mode)", s: "picker" },
+        { m: "n", k: "?", d: "Show every picker key", s: "picker" },
+      ],
+    },
+    {
+      id: "k-explorer",
+      title: "Inside the Snacks explorer",
+      scope: "`<leader>e`; it's a picker, so the picker keys work too",
+      maps: [
+        { m: "n", k: ["l", "<CR>"], d: "Open the file / expand the directory", s: "explorer" },
+        { m: "n", k: "h", d: "Collapse the directory", s: "explorer" },
+        { m: "n", k: "<BS>", d: "Go up to the parent directory", s: "explorer" },
+        { m: "n", k: "a", d: "Add a file", n: "End the name with `/` to create a directory", s: "explorer" },
+        { m: "n", k: "r", d: "Rename", s: "explorer" },
+        { m: "n", k: "d", d: "Delete (moves to the system trash)", s: "explorer" },
+        { m: "n", k: ["c", "m"], d: "Copy / move", s: "explorer" },
+        { m: "nx", k: "y", d: "Yank the file(s)", s: "explorer" },
+        { m: "n", k: "p", d: "Paste the yanked file(s) here", s: "explorer" },
+        { m: "n", k: "o", d: "Open with the system app", s: "explorer" },
+        { m: "n", k: ["H", "I"], d: "Toggle hidden / ignored files", s: "explorer" },
+        { m: "n", k: "P", d: "Toggle the preview", s: "explorer" },
+        { m: "n", k: "Z", d: "Collapse every directory", s: "explorer" },
+        { m: "n", k: "u", d: "Refresh", s: "explorer" },
+        { m: "n", k: ["]g", "[g"], d: "Next / previous git change", s: "explorer" },
+        { m: "n", k: ["]d", "[d"], d: "Next / previous diagnostic", s: "explorer" },
+        { m: "n", k: "<leader>/", d: "Grep inside the directory", s: "explorer" },
+        { m: "n", k: "<C-t>", d: "Open a terminal in the directory", s: "explorer" },
+        { m: "n", k: "<C-c>", d: "`:tcd` to the directory", s: "explorer" },
+      ],
+    },
+    {
+      id: "k-oil",
+      title: "Inside Oil",
+      scope: "Edit names and lines like text, then `:w` to apply the changes",
+      maps: [
+        { m: "n", k: "<CR>", d: "Open the file / enter the directory", s: "oil" },
+        { m: "n", k: "-", d: "Go up to the parent directory", s: "oil" },
+        { m: "n", k: "_", d: "Open the current working directory", s: "oil" },
+        { m: "n", k: ["<C-s>", "<C-t>"], d: "Open in a vertical split / new tab", s: "oil" },
+        { m: "n", k: "<C-p>", d: "Preview", s: "oil" },
+        { m: "n", k: "<C-r>", d: "Refresh", n: "Remapped so `<C-h>` / `<C-l>` stay free for split navigation", s: "oil" },
+        { m: "n", k: "<C-c>", d: "Close Oil", s: "oil" },
+        { m: "n", k: "g.", d: "Toggle hidden files (shown by default)", s: "oil" },
+        { m: "n", k: "gs", d: "Change the sort order", s: "oil" },
+        { m: "n", k: "gx", d: "Open with the system app", s: "oil" },
+        { m: "n", k: ["`", "g~"], d: "`:cd` / `:tcd` to this directory", s: "oil" },
+        { m: "n", k: "g\\", d: "Toggle the trash view", s: "oil" },
+        { m: "n", k: "g?", d: "Show every Oil key", s: "oil" },
+      ],
+    },
+    {
+      id: "k-quickfix",
+      title: "Inside the quickfix window",
+      scope: "quicker.nvim: the list is editable, so change lines and `:w` to write the edits back to the files",
+      maps: [
+        { m: "n", k: ">", d: "Expand: show context lines around each entry", s: "quicker" },
+        { m: "n", k: "<", d: "Collapse the context lines", s: "quicker" },
+      ],
+    },
+    {
+      id: "k-trouble",
+      title: "Inside Trouble panels",
+      scope: "Diagnostics, symbols and list panels",
+      maps: [
+        { m: "n", k: "<CR>", d: "Jump to the item", s: "trouble" },
+        { m: "n", k: "o", d: "Jump and close the panel", s: "trouble" },
+        { m: "n", k: ["<C-s>", "<C-v>"], d: "Jump in a split / vertical split", s: "trouble" },
+        { m: "n", k: ["p", "P"], d: "Preview / toggle auto-preview", s: "trouble" },
+        { m: "n", k: ["}", "{"], d: "Next / previous item", s: "trouble" },
+        { m: "n", k: "q", d: "Close", s: "trouble" },
+        { m: "n", k: "?", d: "Show every Trouble key", s: "trouble" },
+      ],
+    },
+  ];
+
+  const MODE_INFO = {
+    n: ["N", "Normal"],
+    i: ["I", "Insert"],
+    v: ["V", "Visual and select"],
+    x: ["V", "Visual"],
+    s: ["S", "Select"],
+    o: ["O", "Operator-pending"],
+    t: ["T", "Terminal"],
+  };
+  const MODE_ORDER = ["n", "i", "v", "x", "s", "o", "t"];
+  const NAMED_KEYS = { cr: "Enter", tab: "Tab", esc: "Esc", space: "Space", bs: "Backspace", up: "↑", down: "↓" };
+  const MODIFIERS = { c: "Ctrl", a: "Alt", m: "Alt", s: "Shift", d: "Cmd" };
+
+  const $ = (selector) => document.querySelector(selector);
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  // "<leader>h{1–4}" -> [special <leader>, char h, placeholder 1–4]
+  function tokenize(lhs) {
+    const tokens = [];
+    let i = 0;
+    while (i < lhs.length) {
+      const ch = lhs[i];
+      if (ch === "<") {
+        const end = lhs.indexOf(">", i + 1);
+        if (end > i + 1 && !lhs.slice(i + 1, end).includes("<")) {
+          tokens.push({ type: "special", raw: lhs.slice(i, end + 1) });
+          i = end + 1;
+          continue;
+        }
+      }
+      if (ch === "{") {
+        const end = lhs.indexOf("}", i + 1);
+        if (end > i + 1) {
+          tokens.push({ type: "placeholder", raw: lhs.slice(i + 1, end) });
+          i = end + 1;
+          continue;
+        }
+      }
+      tokens.push({ type: "char", raw: ch });
+      i += 1;
+    }
+    return tokens;
+  }
+
+  function describeSpecial(raw) {
+    const inner = raw.slice(1, -1);
+    const lower = inner.toLowerCase();
+    if (lower === "leader") return { text: "Space", leader: true };
+    if (NAMED_KEYS[lower]) return { text: NAMED_KEYS[lower] };
+    const combo = inner.match(/^([a-zA-Z])-(.+)$/);
+    if (combo && MODIFIERS[combo[1].toLowerCase()]) {
+      const key = combo[2];
+      const label = NAMED_KEYS[key.toLowerCase()] || (key.length === 1 ? key.toLowerCase() : key);
+      return { mod: MODIFIERS[combo[1].toLowerCase()], text: label };
+    }
+    return { text: inner };
+  }
+
+  function spokenKeys(lhs) {
+    return tokenize(lhs)
+      .map((token) => {
+        if (token.type !== "special") return token.raw;
+        const info = describeSpecial(token.raw);
+        return info.mod ? `${info.mod} ${info.text}` : info.text;
+      })
+      .join(" ");
+  }
+
+  function renderKeys(list, asVimNotation) {
+    const wrap = el("span", "keys");
+    wrap.title = list.join("  /  ");
+    list.forEach((lhs, index) => {
+      if (index > 0) wrap.append(el("span", "or", "/"));
+      if (asVimNotation) {
+        wrap.append(el("code", "raw", lhs));
+        return;
+      }
+      const seq = el("span", "seq");
+      for (const token of tokenize(lhs)) {
+        if (token.type === "placeholder") {
+          seq.append(el("span", "ph", token.raw));
+          continue;
+        }
+        const kbd = el("kbd");
+        if (token.type === "char") {
+          kbd.textContent = token.raw;
+        } else {
+          const info = describeSpecial(token.raw);
+          if (info.leader) kbd.classList.add("leader");
+          if (info.mod) kbd.append(el("span", "mod", info.mod), document.createTextNode(info.text));
+          else kbd.textContent = info.text;
+        }
+        seq.append(kbd);
+      }
+      wrap.append(seq);
+    });
+    return wrap;
+  }
+
+  // Text between backticks becomes <code>
+  function renderText(text, className) {
+    const node = el("span", className);
+    text.split("`").forEach((part, index) => {
+      if (!part) return;
+      node.append(index % 2 ? el("code", null, part) : document.createTextNode(part));
+    });
+    return node;
+  }
+
+  function renderModes(modes) {
+    const wrap = el("span", "modes");
+    const shown = new Set();
+    for (const mode of MODE_ORDER) {
+      if (!modes.includes(mode)) continue;
+      const [label, name] = MODE_INFO[mode];
+      if (shown.has(label)) continue;
+      shown.add(label);
+      const badge = el("span", `mode mode-${mode === "x" ? "v" : mode}`, label);
+      badge.title = name;
+      wrap.append(badge);
+    }
+    return wrap;
+  }
+
+  function filterModes(modes) {
+    const set = new Set(modes.split(""));
+    if (set.has("x")) set.add("v");
+    return set;
+  }
+
+  const container = $("#keymap-groups");
+  const tocList = $("#toc-keymaps");
+  const drivers = $("#drivers");
+  const sections = [];
+  const allRows = [];
+
+  for (const group of GROUPS) {
+    const section = el("section", "kgroup");
+    section.id = group.id;
+    const header = el("header");
+    header.append(el("h3", null, group.title));
+    if (group.scope) header.append(renderText(group.scope, "scope"));
+    section.append(header);
+
+    const wrap = el("div", "table-wrap");
+    const table = el("table", "keymaps");
+    const head = el("thead");
+    const headRow = el("tr");
+    [["Keys", ""], ["Mode", "modes-cell"], ["Action", ""], ["From", "src-cell"]].forEach(([label, className]) => {
+      const th = el("th", className, label);
+      th.scope = "col";
+      headRow.append(th);
+    });
+    head.append(headRow);
+    const body = el("tbody");
+    const rows = [];
+
+    for (const map of group.maps) {
+      const keys = Array.isArray(map.k) ? map.k : [map.k];
+      const source = SOURCES[map.s];
+      const tr = el("tr");
+      const keysCell = el("td");
+      keysCell.append(renderKeys(keys, false));
+      const modesCell = el("td", "modes-cell");
+      modesCell.append(renderModes(map.m));
+      const descCell = el("td");
+      descCell.append(renderText(map.d));
+      if (map.n) descCell.append(renderText(map.n, "note"));
+      const sourceCell = el("td", "src-cell");
+      const sourceTag = el("span", map.s === "builtin" ? "src builtin" : "src", source[0]);
+      sourceTag.title = source[1];
+      sourceCell.append(sourceTag);
+      tr.append(keysCell, modesCell, descCell, sourceCell);
+      body.append(tr);
+
+      const row = {
+        tr,
+        keysCell,
+        keys,
+        modes: filterModes(map.m),
+        haystack: [keys.join(" "), keys.map(spokenKeys).join(" "), map.d, map.n || "", group.title, source[0]]
+          .join(" ")
+          .toLowerCase(),
+      };
+      rows.push(row);
+      allRows.push(row);
+
+      if (map.star) {
+        const card = el("div", "driver");
+        card.append(renderKeys(keys, false), renderText(map.d, "d"));
+        drivers.append(card);
+      }
+    }
+
+    table.append(head, body);
+    wrap.append(table);
+    section.append(wrap);
+    container.append(section);
+    sections.push({ section, rows });
+
+    const item = el("li");
+    const link = el("a", null, group.title);
+    link.href = `#${group.id}`;
+    item.append(link);
+    tocList.append(item);
+  }
+
+  const searchInput = $("#q");
+  const count = $("#count");
+  const empty = $("#empty");
+  let activeMode = "all";
+
+  function applyFilters() {
+    const terms = searchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let visible = 0;
+    for (const { section, rows } of sections) {
+      let groupVisible = 0;
+      for (const row of rows) {
+        const matches =
+          (activeMode === "all" || row.modes.has(activeMode)) && terms.every((term) => row.haystack.includes(term));
+        row.tr.hidden = !matches;
+        if (matches) groupVisible += 1;
+      }
+      section.hidden = groupVisible === 0;
+      visible += groupVisible;
+    }
+    count.textContent = visible === allRows.length ? `${allRows.length} keymaps` : `${visible} of ${allRows.length} keymaps`;
+    empty.hidden = visible !== 0;
+  }
+
+  searchInput.addEventListener("input", applyFilters);
+  searchInput.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      searchInput.value = "";
+      applyFilters();
+      searchInput.blur();
+    }
+  });
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      activeMode = chip.dataset.mode;
+      document.querySelectorAll(".chip").forEach((other) => other.setAttribute("aria-pressed", String(other === chip)));
+      applyFilters();
+    });
+  });
+
+  $("#raw").addEventListener("change", (event) => {
+    for (const row of allRows) row.keysCell.replaceChildren(renderKeys(row.keys, event.target.checked));
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+    const tag = document.activeElement ? document.activeElement.tagName : "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    event.preventDefault();
+    searchInput.focus();
+    searchInput.select();
+  });
+
+  const themeButton = $("#theme-toggle");
+  function syncThemeButton() {
+    themeButton.textContent = document.documentElement.dataset.theme === "light" ? "Dark theme" : "Light theme";
+  }
+  themeButton.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem("nvim-reference-theme", next);
+    } catch (_) {}
+    syncThemeButton();
+  });
+  syncThemeButton();
+
+  // Highlight the section currently on screen in the sidebar
+  const tocLinks = new Map(
+    [...document.querySelectorAll('.toc a[href^="#"]')].map((link) => [link.getAttribute("href").slice(1), link]),
+  );
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const link = tocLinks.get(entry.target.id);
+          if (!link) continue;
+          tocLinks.forEach((other) => other.classList.remove("active"));
+          link.classList.add("active");
+        }
+      },
+      { rootMargin: "-15% 0px -75% 0px" },
+    );
+    document.querySelectorAll("main section[id]").forEach((section) => observer.observe(section));
+  }
+
+  applyFilters();
+})();
+</script>
+</body>
+</html>

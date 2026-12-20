@@ -1,55 +1,27 @@
 return {
   "hrsh7th/nvim-cmp",
-  event = { "InsertEnter", "CmdlineEnter" },
+  event = "InsertEnter",
   dependencies = {
     "hrsh7th/cmp-nvim-lsp",
     "hrsh7th/cmp-buffer",
     "hrsh7th/cmp-path",
-    "hrsh7th/cmp-cmdline",
     "L3MON4D3/LuaSnip",
     "saadparwaiz1/cmp_luasnip",
-    "zbirenbaum/copilot-cmp",
+    "nvim-mini/mini.icons",
+    "windwp/nvim-autopairs",
   },
   config = function()
     local cmp = require("cmp")
     local luasnip = require("luasnip")
+    local mini_icons = require("mini.icons")
+    local cmp_autopairs = require("nvim-autopairs.completion.cmp")
     local cmp_select = { behavior = cmp.SelectBehavior.Select }
-
-    local kind_icons = {
-      Text = "󰉿",
-      Method = "󰆧",
-      Function = "󰊕",
-      Constructor = "",
-      Field = "󰜢",
-      Variable = "󰀫",
-      Class = "󰠱",
-      Interface = "",
-      Module = "",
-      Property = "󰜢",
-      Unit = "󰑭",
-      Value = "󰎠",
-      Enum = "",
-      Keyword = "󰌋",
-      Snippet = "",
-      Color = "󰏘",
-      File = "󰈙",
-      Reference = "󰈇",
-      Folder = "󰉋",
-      EnumMember = "",
-      Constant = "󰏿",
-      Struct = "󰙅",
-      Event = "",
-      Operator = "󰆕",
-      TypeParameter = "",
-      Copilot = "",
-    }
 
     local source_names = {
       nvim_lsp = "[LSP]",
       luasnip = "[Snippet]",
       buffer = "[Buffer]",
       path = "[Path]",
-      copilot = "[Copilot]",
     }
 
     cmp.setup({
@@ -64,7 +36,15 @@ return {
       },
       mapping = cmp.mapping.preset.insert({
         ["<C-b>"] = cmp.mapping.scroll_docs(-4),
-        ["<C-f>"] = cmp.mapping.scroll_docs(4),
+        ["<C-f>"] = cmp.mapping(function(fallback)
+          if cmp.visible_docs() then
+            cmp.scroll_docs(4)
+          elseif vim.lsp.inline_completion.get() then
+            return
+          else
+            fallback()
+          end
+        end, { "i", "s" }),
         ["<C-Space>"] = cmp.mapping.complete(),
         ["<C-e>"] = cmp.mapping.abort(),
         ["<C-p>"] = cmp.mapping.select_prev_item(cmp_select),
@@ -73,20 +53,23 @@ return {
         ["<CR>"] = cmp.mapping.confirm({ select = false }),
       }),
       sources = cmp.config.sources({
-        { name = "copilot",  priority = 1000 },
         { name = "nvim_lsp", priority = 900 },
-        { name = "luasnip",  priority = 800 },
-        { name = "path",     priority = 700 },
+        { name = "luasnip", priority = 800 },
+        { name = "path", priority = 700 },
       }, {
         { name = "buffer", priority = 500 },
       }),
       formatting = {
         format = function(entry, vim_item)
-          vim_item.kind = string.format("%s %s", kind_icons[vim_item.kind] or "", vim_item.kind)
+          local icon, hl = mini_icons.get("lsp", vim_item.kind)
+          vim_item.kind = string.format("%s %s", icon, vim_item.kind)
+          vim_item.kind_hl_group = hl
           vim_item.menu = source_names[entry.source.name]
           return vim_item
         end,
       },
     })
+
+    cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done())
   end,
 }

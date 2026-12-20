@@ -16,9 +16,7 @@ return {
     plugins = {
       {
         name = "@vue/typescript-plugin",
-        location = vim.fn.expand(
-          "$MASON/packages/vue-language-server/node_modules/@vue/typescript-plugin"
-        ),
+        location = vim.fn.expand("$MASON/packages/vue-language-server/node_modules/@vue/typescript-plugin"),
         languages = { "vue" },
       },
     },
@@ -30,10 +28,8 @@ return {
   filetypes = {
     "javascript",
     "javascriptreact",
-    "javascript.jsx",
     "typescript",
     "typescriptreact",
-    "typescript.tsx",
     "vue",
   },
 }

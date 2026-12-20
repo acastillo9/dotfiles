@@ -12,10 +12,5 @@
   "Lua.diagnostics.globals": [
     "vim",
     "Snacks"
-  ],
-  "Lua.format.enable": true,
-  "Lua.format.defaultConfig": {
-    "indent_style": "space",
-    "indent_size": "2"
-  }
+  ]
 }

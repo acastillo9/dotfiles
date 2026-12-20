@@ -1,8 +1,8 @@
 return {
-  { "nvim-lua/plenary.nvim" },
-  { "eandrju/cellular-automaton.nvim" },
+  { "nvim-lua/plenary.nvim", lazy = true },
+  { "eandrju/cellular-automaton.nvim", cmd = "CellularAutomaton" },
   {
-    "echasnovski/mini.icons",
+    "nvim-mini/mini.icons",
     lazy = true,
     opts = {},
     init = function()

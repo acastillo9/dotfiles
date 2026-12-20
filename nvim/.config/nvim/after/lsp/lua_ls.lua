@@ -6,7 +6,12 @@ return {
       },
       diagnostics = {
         globals = {
-          "vim", "it", "describe", "before_each", "after_each", "bit",
+          "vim",
+          "it",
+          "describe",
+          "before_each",
+          "after_each",
+          "bit",
         },
       },
       workspace = {
@@ -17,12 +22,9 @@ return {
         enable = true,
         setType = true,
       },
+      -- Formatting is done by stylua through conform
       format = {
-        enable = true,
-        defaultConfig = {
-          indent_style = "space",
-          indent_size = "2",
-        },
+        enable = false,
       },
     },
   },

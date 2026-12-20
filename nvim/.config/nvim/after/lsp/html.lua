@@ -11,5 +11,11 @@ return {
         references = true,
       },
     },
+    -- Without this the server crashes validating <style> blocks (nvim-lspconfig#3393)
+    css = {
+      lint = {
+        validProperties = {},
+      },
+    },
   },
 }

@@ -14,8 +14,18 @@ return {
       validate = true,
     },
   },
+  -- lspconfig's default list includes many filetypes Neovim doesn't know (checkhealth warnings)
   filetypes = {
-    "html", "css", "scss", "javascript", "typescript",
-    "javascriptreact", "typescriptreact", "vue", "astro", "svelte",
+    "html",
+    "htmlangular",
+    "css",
+    "scss",
+    "javascript",
+    "typescript",
+    "javascriptreact",
+    "typescriptreact",
+    "vue",
+    "astro",
+    "svelte",
   },
 }
